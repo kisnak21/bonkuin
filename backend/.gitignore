@@ -1,0 +1,21 @@
+# Dependencies & build
+/node_modules
+/.next/
+/out/
+/build
+
+# Environment files & local Neon branch context
+.env
+.env.*
+!.env.example
+.neon
+
+# Misc & TypeScript
+.DS_Store
+*.pem
+npm-debug.log*
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+.neon
