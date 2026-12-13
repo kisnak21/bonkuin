@@ -1,0 +1,21 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+
+# Superpowers scratch ledger workspace
+.superpowers/
+
+# Environment secrets (Stage 2 backend & local tooling)
+.env
+.env.*
+!.env.example
+
+# Node / Next.js / Vercel (Stage 2 backend)
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+
+# Test coverage
+coverage/

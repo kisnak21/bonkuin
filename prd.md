@@ -1,0 +1,136 @@
+# PRD: Bonkuin (Monorepo: Flutter + Next.js API + Drizzle + Neon)
+
+## 1. Ringkasan Produk
+
+**Bonkuin** (*Bonkuin — Catat Pengeluaran Harian & Split Bill*) adalah aplikasi mobile pribadi untuk mencatat pengeluaran harian dengan cepat dan menghitung *split bill* makan bareng teman (termasuk pajak dan ongkir proporsional), dilengkapi mikro-interaksi responsif yang tetap ringan dipakai setiap hari.
+
+* **Struktur repo:** Monorepo `bonkuin/`
+  * `prd.md` — dokumen acuan utama
+  * `backend/` — Next.js App Router (API-only via `src/app/api/**`), deploy ke **Vercel** dengan *Root Directory* `backend`
+  * `mobile/` — Flutter / Dart (package: `bonkuin`, Application ID: `com.kresna.bonkuin`)
+* **Database:** PostgreSQL di **Neon** (nama database: `bonkuin`) dengan **Drizzle ORM**
+* **Target MVP:** 4 layar utama, alur input kurang dari 5 detik, siap dipakai harian.
+
+### Scope MVP
+
+* **In scope:** Login berbasis Bearer token, catat pengeluaran harian, riwayat transaksi bulanan, hapus transaksi dengan gestur geser, kalkulator *split bill* proporsional, simpan porsi pribadi hasil *split bill* ke daftar pengeluaran.
+* **Out of scope:** Multi-mata uang, OCR struk otomatis, sinkronisasi rekening bank, upload foto struk, *dark/light theme switcher*, halaman web dashboard.
+
+## 2. Arsitektur & Konfigurasi Teknis
+
+* **Mobile (`mobile/` — Flutter):**
+  * Material 3 dimatikan untuk komponen default yang kaku; bangun widget kustom sendiri.
+  * State management: pilih satu secara konsisten (`riverpod` atau `flutter_bloc`; jangan dicampur).
+  * Animasi: prioritaskan animasi implisit bawaan (`AnimatedSwitcher`, `AnimatedContainer`, `TweenAnimationBuilder`) dan `AnimationController` ringan untuk gestur/transisi utama tanpa menambah package animasi berat.
+  * Nominal uang: selalu `int` (Rupiah penuh, tanpa `double`).
+* **Backend (`backend/` — Next.js App Router + Drizzle + Neon di Vercel):**
+  * API-only menggunakan Route Handlers di `src/app/api/**/route.ts` tanpa halaman UI web.
+  * Koneksi Neon menggunakan `@neondatabase/serverless` dan `drizzle-orm/neon-serverless` (driver WebSocket `Pool`) agar transaksi interaktif `db.transaction(...)` berjalan penuh.
+  * Pisahkan dua environment variable di `.env` dan Vercel: `DATABASE_URL` (*pooled* `-pooler`, `sslmode=require`) untuk runtime API, dan `DATABASE_URL_UNPOOLED` (*direct* tanpa `-pooler`) untuk `drizzle-kit push` / migrasi.
+  * Autentikasi untuk klien Flutter memakai Bearer token opaque: token acak 32 byte dikirim ke klien, sedangkan database (`api_tokens`) hanya menyimpan hash SHA-256-nya (`token_hash`). Password di-hash menggunakan `crypto.scrypt` (Node built-in) dengan salt per user dan dibandingkan memakai `crypto.timingSafeEqual`.
+  * Nominal uang disimpan sebagai `bigint({ mode: 'number' })` di skema Drizzle (`BIGINT` di PostgreSQL).
+  * Validasi request memakai `zod`. Semua endpoint selain `POST /api/login` wajib memverifikasi header `Authorization: Bearer <token>`.
+
+## 3. Arah Desain UI & Motion
+
+* **Layout:** Asimetris dan lega—hindari kartu simetris yang semuanya rata tengah. Total pengeluaran bulan ini diletakkan rata kiri dengan ukuran besar, lalu tombol aksi cepat (`+ Catat` dan `Split Bill`) disusun sejajar dengan lebar tidak sama di bawah/sampingnya.
+* **Palet Warna:**
+  * Background utama: `#F7FAFC`
+  * Surface / kartu: `#FFFFFF` dengan border tipis `1px` `#E2E8F0` (tanpa shadow tebal)
+  * Aksen utama: Biru muda `#38BDF8` (pressed `#0284C7`) — **jangan gunakan warna ungu**
+  * Teks utama: `#0F172A`, teks sekunder: `#64748B`
+  * Nominal keluar: `#EF4444`, lunas / positif: `#10B981`
+* **Tipografi & Angka:** Aktifkan `FontFeature.tabularFigures()` pada semua tampilan nominal Rupiah agar angka tidak bergeser horizontal saat beranimasi.
+* **Aturan Motion Harian:**
+  * Durasi mikro-interaksi `150–260 ms` dengan kurva `Curves.easeOutCubic`; jangan pernah memblokir tap berikutnya saat animasi berjalan.
+  * Angka total bulanan bertransisi halus setiap kali transaksi ditambah atau dihapus.
+  * Chip kategori dan tombol aksi memberi skala tekan halus (`0.97`) + `HapticFeedback.lightImpact()`.
+  * Pembukaan `AddExpenseSheet` dan `SplitBillScreen` menggunakan transisi container/sheet yang menyatu dari tombol pemicunya.
+  * Baris transaksi mendukung geser kiri (`Dismissible`) untuk hapus dengan animasi tinggi menyusut rapi.
+
+## 4. Spesifikasi Layar & User Flow
+
+1. **`LoginScreen`**
+   * Input email dan password ringkas + tombol masuk.
+   * Bearer token disimpan aman di perangkat (`flutter_secure_storage`) dan langsung mengarahkan ke `HomeScreen`.
+2. **`HomeScreen`**
+   * Header ringkasan total pengeluaran bulan berjalan (rata kiri, angka besar tabular) dengan pemilih bulan (`YYYY-MM`).
+   * Dua tombol aksi cepat dengan lebar asimetris: `+ Catat` (lebih lebar, aksen `#38BDF8`) dan `Split Bill` (sekunder, border `#E2E8F0`).
+   * Daftar transaksi terbaru yang dikelompokkan per tanggal (`spent_at`), dengan dukungan geser kiri untuk hapus (*optimistic update* + *rollback* jika request gagal).
+3. **`AddExpenseSheet`**
+   * Bottom sheet interaktif dengan input nominal besar menggunakan keypad angka kustom.
+   * Chip kategori horizontal: `Makan`, `Ngopi`, `Transport`, `Lainnya`.
+   * Field catatan opsional dan tombol `Simpan`.
+4. **`SplitBillScreen`**
+   * Judul tagihan (opsional), daftar nama teman (tandai satu orang sebagai porsi sendiri), daftar item (`nama`, `harga`, dan siapa saja yang ikut item tersebut).
+   * Input `Pajak (%)` dan `Ongkir (Rp)`.
+   * Perhitungan langsung di klien:
+     * Subtotal tiap orang dihitung dari harga item dibagi rata ke peserta item tersebut.
+     * Pajak dan ongkir dibagi proporsional sesuai rasio subtotal tiap orang terhadap total subtotal item.
+     * Selisih pembulatan Rupiah (jika ada `1–2 Rp`) dialokasikan deterministik ke peserta dengan porsi terbesar (atau peserta pertama jika seri) sehingga jumlah total seluruh peserta **selalu sama persis** dengan grand total tagihan.
+   * Tombol `Simpan Porsiku` mengirim payload ke backend dan otomatis mencatat porsi pengguna sebagai transaksi `expenses` dengan `source = 'split_bill'`.
+
+## 5. Skema Database (PostgreSQL / Neon via Drizzle ORM)
+
+* `users`:
+  * `id` (`bigserial`, PK)
+  * `name` (`text`, not null)
+  * `email` (`text`, unique, not null)
+  * `passwordHash` -> `password_hash` (`text`, not null, format `salt:hash` dari `scrypt`)
+  * `createdAt` -> `created_at` (`timestamp`, defaultNow)
+* `api_tokens`:
+  * `id` (`bigserial`, PK)
+  * `userId` -> `user_id` (`bigint`, FK -> `users.id`, `onDelete: 'cascade'`)
+  * `tokenHash` -> `token_hash` (`text`, unique, not null, SHA-256 hex)
+  * `createdAt` -> `created_at` (`timestamp`, defaultNow)
+  * `expiresAt` -> `expires_at` (`timestamp`, nullable)
+* `expenses`:
+  * `id` (`bigserial`, PK)
+  * `userId` -> `user_id` (`bigint`, FK -> `users.id`, `onDelete: 'cascade'`)
+  * `amount` (`bigint` mode `number`, not null)
+  * `category` (`text`: `Makan` | `Ngopi` | `Transport` | `Lainnya`)
+  * `note` (`text`, nullable)
+  * `spentAt` -> `spent_at` (`date`, composite index bersama `user_id`)
+  * `source` (`text`: `manual` | `split_bill`, default `'manual'`)
+  * `createdAt` -> `created_at` (`timestamp`, defaultNow)
+* `split_bills`:
+  * `id` (`bigserial`, PK)
+  * `userId` -> `user_id` (`bigint`, FK -> `users.id`, `onDelete: 'cascade'`)
+  * `title` (`text`, not null)
+  * `taxPercent` -> `tax_percent` (`numeric(5, 2)`, default `'0'`)
+  * `deliveryFee` -> `delivery_fee` (`bigint` mode `number`, default `0`)
+  * `totalAmount` -> `total_amount` (`bigint` mode `number`, not null)
+  * `createdAt` -> `created_at` (`timestamp`, defaultNow)
+* `split_bill_items`:
+  * `id` (`bigserial`, PK)
+  * `splitBillId` -> `split_bill_id` (`bigint`, FK -> `split_bills.id`, `onDelete: 'cascade'`)
+  * `name` (`text`, not null)
+  * `price` (`bigint` mode `number`, not null)
+  * `participantsJson` -> `participants_json` (`jsonb`, array string nama peserta)
+  * `createdAt` -> `created_at` (`timestamp`, defaultNow)
+
+## 6. Kontrak REST API (`backend/src/app/api/**`)
+
+* `POST /api/login` (`src/app/api/login/route.ts`)
+  * Request: `{ "email": "...", "password": "..." }`
+  * Response `200`: `{ "token": "...", "user": { "id": 1, "name": "...", "email": "..." } }`
+* `GET /api/expenses?month=YYYY-MM` (`src/app/api/expenses/route.ts`)
+  * Response `200`: `{ "month": "2026-12", "month_total": 1250000, "items": [...] }`
+* `POST /api/expenses` (`src/app/api/expenses/route.ts`)
+  * Request: `{ "amount": 25000, "category": "Ngopi", "note": "Kopi susu", "spent_at": "2026-12-13" }`
+  * Response `201`: objek expense baru
+* `DELETE /api/expenses/[id]` (`src/app/api/expenses/[id]/route.ts`)
+  * Response `204` (hanya boleh menghapus milik user yang sedang login; `404` jika bukan miliknya)
+* `POST /api/split-bills` (`src/app/api/split-bills/route.ts`)
+  * Request: `{ "title": "Makan siang", "tax_percent": 10, "delivery_fee": 12000, "my_name": "Aku", "save_my_share": true, "items": [{ "name": "Ayam bakar", "price": 30000, "participants": ["Aku", "Budi"] }] }`
+  * Response `201`: `{ "split_bill": {...}, "per_person": [{ "name": "Aku", "subtotal": 15000, "tax_share": 1500, "delivery_share": 6000, "total": 22500 }], "saved_expense": {...} }`
+  * Wajib dibungkus `db.transaction(...)` (via `Pool` `@neondatabase/serverless`) agar penyimpanan `split_bills`, `split_bill_items`, dan `expenses` atomik.
+
+## 7. Kriteria Penerimaan & Aturan Kerja AI Agent
+
+1. Kerjakan bertahap:
+   * Tahap 1 (`mobile/`): Buat `lib/theme/app_tokens.dart`, `lib/utils/split_calculator.dart` (beserta unit test pembagian & pembulatan Rupiah), dan 4 layar Flutter dengan data dummy sampai animasi terasa halus.
+   * Tahap 2 (`backend/`): Siapkan proyek Next.js App Router, skema Drizzle ORM, script seed user awal, dan 4 file Route Handler terhadap database PostgreSQL Neon (`bonkuin`), lalu deploy ke Vercel dengan *Root Directory* `backend`.
+   * Tahap 3 (`mobile/`): Hubungkan klien Flutter ke URL Vercel termasuk penanganan *cold-start* Neon/serverless (timeout wajar & tombol retry yang jelas saat koneksi pertama bangun).
+2. Semua warna, spacing, radius, dan durasi animasi wajib berasal dari `mobile/lib/theme/app_tokens.dart`.
+3. Pecah widget Flutter menjadi komponen kecil (maksimal ~150 baris per file) agar struktur kode mudah diaudit.
