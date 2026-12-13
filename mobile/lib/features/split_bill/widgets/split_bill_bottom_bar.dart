@@ -1,5 +1,6 @@
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:bonkuin/utils/rupiah_formatter.dart';
+import 'package:bonkuin/widgets/sketch_error_banner.dart';
 import 'package:bonkuin/widgets/sketch_pressable.dart';
 import 'package:bonkuin/widgets/sketch_primary_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,8 @@ class SplitBillBottomBar extends StatelessWidget {
     required this.onBackToHome,
     this.disabledHint,
     this.savedConfirmation,
+    this.errorMessage,
+    this.onRetry,
   });
 
   final String myName;
@@ -27,6 +30,8 @@ class SplitBillBottomBar extends StatelessWidget {
   final VoidCallback onBackToHome;
   final String? disabledHint;
   final String? savedConfirmation;
+  final String? errorMessage;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +58,13 @@ class SplitBillBottomBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (errorMessage != null) ...[
+              SketchErrorBanner(
+                message: errorMessage!,
+                onRetry: onRetry,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             if (savedConfirmation != null) ...[
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),

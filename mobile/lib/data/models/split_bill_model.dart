@@ -1,4 +1,5 @@
 import 'package:bonkuin/data/models/expense_model.dart';
+import 'package:bonkuin/utils/rupiah_formatter.dart';
 import 'package:bonkuin/utils/split_calculator.dart';
 import 'package:equatable/equatable.dart';
 
@@ -36,6 +37,13 @@ class SplitBillItemInput extends Equatable {
     participants: participants,
   );
 
+  Map<String, dynamic> toApiJson() => {
+    'id': id,
+    'name': name,
+    'price': price,
+    'participants': participants,
+  };
+
   @override
   List<Object?> get props => [id, name, price, participants];
 }
@@ -56,6 +64,16 @@ class SaveSplitBillInput extends Equatable {
   final String myName;
   final bool saveMyShare;
   final List<SplitBillItemInput> items;
+
+  Map<String, dynamic> toApiJson({DateTime? spentAt}) => {
+    'title': title,
+    'tax_percent': taxPercent,
+    'delivery_fee': deliveryFee,
+    'my_name': myName,
+    'save_my_share': saveMyShare,
+    if (spentAt != null) 'spent_at': RupiahFormatter.formatApiDate(spentAt),
+    'items': [for (final item in items) item.toApiJson()],
+  };
 
   @override
   List<Object?> get props => [
@@ -82,6 +100,42 @@ class SplitBillSaveResponse extends Equatable {
   final int deliveryFee;
   final SplitCalcResult result;
   final ExpenseModel? savedExpense;
+
+  factory SplitBillSaveResponse.fromJson(Map<String, dynamic> json) {
+    final bill = json['split_bill'] as Map<String, dynamic>;
+    final rawPerPerson = (json['per_person'] as List<dynamic>? ?? const []);
+    final shares = <SplitPersonShare>[
+      for (final entry in rawPerPerson.cast<Map<String, dynamic>>())
+        SplitPersonShare(
+          name: entry['name'] as String,
+          subtotal: (entry['subtotal'] as num).toInt(),
+          taxShare: (entry['tax_share'] as num).toInt(),
+          deliveryShare: (entry['delivery_share'] as num).toInt(),
+          total: (entry['total'] as num).toInt(),
+        ),
+    ];
+
+    final deliveryFee = (bill['delivery_fee'] as num).toInt();
+    final savedExpenseJson = json['saved_expense'] as Map<String, dynamic>?;
+
+    return SplitBillSaveResponse(
+      title: bill['title'] as String,
+      taxPercent: (bill['tax_percent'] as num).toDouble(),
+      deliveryFee: deliveryFee,
+      result: SplitCalcResult(
+        itemsSubtotal: (bill['items_subtotal'] as num).toInt(),
+        totalTax: (bill['total_tax'] as num).toInt(),
+        deliveryFee: deliveryFee,
+        grandTotal: (bill['total_amount'] as num).toInt(),
+        perPerson: List.unmodifiable(shares),
+        isComplete: true,
+        unassignedItemIds: const {},
+      ),
+      savedExpense: savedExpenseJson == null
+          ? null
+          : ExpenseModel.fromJson(savedExpenseJson),
+    );
+  }
 
   @override
   List<Object?> get props => [

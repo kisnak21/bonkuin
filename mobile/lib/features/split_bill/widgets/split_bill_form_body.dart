@@ -6,7 +6,6 @@ import 'package:bonkuin/features/split_bill/widgets/participant_section.dart';
 import 'package:bonkuin/features/split_bill/widgets/share_summary_card.dart';
 import 'package:bonkuin/features/split_bill/widgets/split_bill_items_section.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
-import 'package:bonkuin/widgets/sketch_error_banner.dart';
 import 'package:bonkuin/widgets/sketch_text_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,10 +82,6 @@ class SplitBillFormBody extends StatelessWidget {
           onSaveMyShareChanged: (val) =>
               bloc.add(SplitBillSaveMyShareToggled(val)),
         ),
-        if (state.errorMessage != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          SketchErrorBanner(message: state.errorMessage!),
-        ],
       ],
     );
   }

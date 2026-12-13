@@ -112,7 +112,10 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
                     ),
                     if (state.errorMessage != null) ...[
                       const SizedBox(height: AppSpacing.md),
-                      SketchErrorBanner(message: state.errorMessage!),
+                      SketchErrorBanner(
+                        message: state.errorMessage!,
+                        onRetry: canSave ? _submit : null,
+                      ),
                     ],
                     const SizedBox(height: AppSpacing.md),
                     CustomKeypad(

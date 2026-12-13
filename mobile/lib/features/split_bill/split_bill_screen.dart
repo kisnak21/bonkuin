@@ -81,6 +81,10 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                     isSubmitting: state.isSubmitting,
                     disabledHint: state.submitDisabledHint,
                     savedConfirmation: state.savedConfirmation,
+                    errorMessage: state.errorMessage,
+                    onRetry: (!state.isSubmitting && state.canSubmit)
+                        ? () => bloc.add(const SplitBillSubmitted())
+                        : null,
                     onSubmit: () => bloc.add(const SplitBillSubmitted()),
                     onBackToHome: () =>
                         Navigator.of(context).pop(state.didSaveAnyExpense),

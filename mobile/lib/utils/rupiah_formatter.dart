@@ -41,6 +41,29 @@ abstract final class RupiahFormatter {
     return '${date.year}-$month';
   }
 
+  /// Formats [date] as a YYYY-MM-DD calendar date string for the API.
+  static String formatApiDate(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
+  }
+
+  /// Parses an API YYYY-MM-DD date string into a local calendar [DateTime].
+  static DateTime parseApiDate(String rawDate) {
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(rawDate.trim());
+    if (match == null) {
+      throw FormatException('Invalid API calendar date', rawDate);
+    }
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    final parsed = DateTime(year, month, day);
+    if (parsed.year != year || parsed.month != month || parsed.day != day) {
+      throw FormatException('Non-existent calendar date', rawDate);
+    }
+    return parsed;
+  }
+
   static String formatMonthLabel(String yearMonth) {
     final parts = yearMonth.split('-');
     if (parts.length != 2) return yearMonth;

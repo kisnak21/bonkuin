@@ -61,14 +61,20 @@ class _LoginFormState extends State<LoginForm> {
   }
 
   void _handleEmailChanged() {
-    if (_emailError != null && widget.emailController.text.trim().isNotEmpty) {
-      setState(() => _emailError = null);
+    final hasText = widget.emailController.text.trim().isNotEmpty;
+    if ((_emailError != null && hasText) || widget.serverError != null) {
+      setState(() {
+        if (hasText) _emailError = null;
+      });
     }
   }
 
   void _handlePasswordChanged() {
-    if (_passwordError != null && widget.passwordController.text.isNotEmpty) {
-      setState(() => _passwordError = null);
+    final hasText = widget.passwordController.text.isNotEmpty;
+    if ((_passwordError != null && hasText) || widget.serverError != null) {
+      setState(() {
+        if (hasText) _passwordError = null;
+      });
     }
   }
 
@@ -86,13 +92,20 @@ class _LoginFormState extends State<LoginForm> {
 
   @override
   Widget build(BuildContext context) {
+    final canRetryServerError =
+        !widget.isLoading &&
+        widget.emailController.text.trim().isNotEmpty &&
+        widget.passwordController.text.isNotEmpty;
     return SketchSurface(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.serverError != null) ...[
-            SketchErrorBanner(message: widget.serverError!),
+            SketchErrorBanner(
+              message: widget.serverError!,
+              onRetry: canRetryServerError ? _handleSubmit : null,
+            ),
             const SizedBox(height: AppSpacing.lg),
           ],
           SketchTextField(

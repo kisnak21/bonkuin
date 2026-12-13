@@ -63,6 +63,19 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _refreshHome(BuildContext context) async {
+    final bloc = context.read<HomeBloc>();
+    final nextSettled = bloc.stream.firstWhere(
+      (s) => s.status != HomeStatus.loading && s.status != HomeStatus.initial,
+    );
+    bloc.add(const HomeRefreshed());
+    try {
+      await nextSettled;
+    } on StateError {
+      // Bloc closed before refresh completed.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -73,9 +86,14 @@ class HomeScreen extends StatelessWidget {
             void handleAdd() =>
                 onTapAdd != null ? onTapAdd!() : _openAddExpense(context);
 
-            return ListView(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              children: [
+            return RefreshIndicator(
+              color: AppColors.accentPressed,
+              backgroundColor: AppColors.surface,
+              onRefresh: () => _refreshHome(context),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                children: [
                 HomeTopBar(
                   selectedMonth: state.selectedMonth,
                   onPreviousMonth: () => bloc.add(
@@ -136,7 +154,8 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                 },
-              ],
+                ],
+              ),
             );
           },
         ),

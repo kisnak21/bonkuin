@@ -22,9 +22,22 @@ class HomeLoadingCard extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Text(
-              'Memuat catatan bulan ini...',
-              style: AppTypography.ui(size: 14, color: AppColors.inkMuted),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Memuat catatan bulan ini...',
+                  style: AppTypography.ui(size: 14, color: AppColors.inkMuted),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Koneksi pertama server mungkin butuh beberapa detik.',
+                  style: AppTypography.sketchNote(
+                    size: 13,
+                    color: AppColors.inkMuted,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

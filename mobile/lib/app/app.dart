@@ -1,9 +1,16 @@
+import 'dart:async';
+
+import 'package:bonkuin/data/network/api_config.dart';
+import 'package:bonkuin/data/network/bonkuin_api_client.dart';
 import 'package:bonkuin/data/repositories/auth_repository.dart';
 import 'package:bonkuin/data/repositories/expense_repository.dart';
-import 'package:bonkuin/data/repositories/fake/fake_auth_repository.dart';
 import 'package:bonkuin/data/repositories/fake/fake_expense_repository.dart';
 import 'package:bonkuin/data/repositories/fake/fake_split_bill_repository.dart';
+import 'package:bonkuin/data/repositories/remote/remote_auth_repository.dart';
+import 'package:bonkuin/data/repositories/remote/remote_expense_repository.dart';
+import 'package:bonkuin/data/repositories/remote/remote_split_bill_repository.dart';
 import 'package:bonkuin/data/repositories/split_bill_repository.dart';
+import 'package:bonkuin/data/storage/session_storage.dart';
 import 'package:bonkuin/features/auth/bloc/auth_bloc.dart';
 import 'package:bonkuin/features/auth/bloc/auth_event.dart';
 import 'package:bonkuin/features/auth/bloc/auth_state.dart';
@@ -13,9 +20,10 @@ import 'package:bonkuin/features/home/bloc/home_event.dart';
 import 'package:bonkuin/features/home/home_screen.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
-/// Root Bonkuin Flutter application configured with Style 1B tokens and Material 3 disabled.
+/// Root Bonkuin Flutter application wired to Vercel API with injectable overrides for tests.
 class BonkuinApp extends StatefulWidget {
   const BonkuinApp({
     super.key,
@@ -23,18 +31,25 @@ class BonkuinApp extends StatefulWidget {
     this.authRepository,
     this.expenseRepository,
     this.splitBillRepository,
+    this.httpClient,
+    this.sessionStorage,
+    this.apiBaseUrl = ApiConfig.baseUrl,
   });
 
   final Widget? home;
   final AuthRepository? authRepository;
   final ExpenseRepository? expenseRepository;
   final SplitBillRepository? splitBillRepository;
+  final http.Client? httpClient;
+  final SessionStorage? sessionStorage;
+  final String apiBaseUrl;
 
   @override
   State<BonkuinApp> createState() => _BonkuinAppState();
 }
 
 class _BonkuinAppState extends State<BonkuinApp> {
+  BonkuinApiClient? _apiClient;
   late final AuthRepository _authRepo;
   late final ExpenseRepository _expenseRepo;
   late final SplitBillRepository _splitRepo;
@@ -43,17 +58,55 @@ class _BonkuinAppState extends State<BonkuinApp> {
   @override
   void initState() {
     super.initState();
-    _authRepo = widget.authRepository ?? FakeAuthRepository();
-    _expenseRepo = widget.expenseRepository ?? FakeExpenseRepository();
+    final needsRemoteSplit =
+        widget.splitBillRepository == null &&
+        widget.expenseRepository is! FakeExpenseRepository;
+    final needsApiClient =
+        widget.authRepository == null ||
+        widget.expenseRepository == null ||
+        needsRemoteSplit;
+
+    final SessionStorage storage =
+        widget.sessionStorage ?? const SecureSessionStorage();
+    BonkuinApiClient? client;
+    if (needsApiClient) {
+      client = BonkuinApiClient(
+        baseUrl: widget.apiBaseUrl,
+        sessionStorage: storage,
+        httpClient: widget.httpClient,
+        onUnauthorized: _handleUnauthorized,
+      );
+      _apiClient = client;
+    }
+
+    _authRepo =
+        widget.authRepository ??
+        RemoteAuthRepository(apiClient: client!, sessionStorage: storage);
+    _expenseRepo =
+        widget.expenseRepository ??
+        RemoteExpenseRepository(apiClient: client!);
     _splitRepo =
         widget.splitBillRepository ??
-        FakeSplitBillRepository(expenseRepository: _expenseRepo);
+        (widget.expenseRepository is FakeExpenseRepository
+            ? FakeSplitBillRepository(expenseRepository: _expenseRepo)
+            : RemoteSplitBillRepository(apiClient: client!));
+
     _authBloc = AuthBloc(authRepository: _authRepo)..add(const AuthStarted());
+    if (client != null) {
+      unawaited(client.warmUpHealth());
+    }
+  }
+
+  void _handleUnauthorized() {
+    if (!_authBloc.isClosed) {
+      _authBloc.add(const AuthSessionExpired());
+    }
   }
 
   @override
   void dispose() {
     _authBloc.close();
+    _apiClient?.dispose();
     super.dispose();
   }
 
@@ -83,7 +136,12 @@ class _AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<AuthBloc, AuthState>(
+    return BlocConsumer<AuthBloc, AuthState>(
+      listenWhen: (previous, current) =>
+          previous is AuthAuthenticated && current is AuthUnauthenticated,
+      listener: (context, state) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      },
       builder: (context, state) {
         if (state is AuthAuthenticated) {
           final expenseRepo = context.read<ExpenseRepository>();

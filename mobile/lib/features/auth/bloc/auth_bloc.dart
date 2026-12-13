@@ -8,6 +8,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthStarted>(_onStarted);
     on<AuthLoginRequested>(_onLoginRequested);
     on<AuthLogoutRequested>(_onLogoutRequested);
+    on<AuthSessionExpired>(_onSessionExpired);
   }
 
   final AuthRepository authRepository;
@@ -51,5 +52,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (error) {
       emit(AuthUnauthenticated(errorMessage: error.toString()));
     }
+  }
+
+  Future<void> _onSessionExpired(
+    AuthSessionExpired event,
+    Emitter<AuthState> emit,
+  ) async {
+    try {
+      await authRepository.logout();
+    } catch (_) {
+      // Proceed to unauthenticated state regardless of local clear error.
+    }
+    emit(
+      const AuthUnauthenticated(
+        errorMessage: 'Sesi login telah berakhir. Silakan masuk kembali.',
+      ),
+    );
   }
 }
