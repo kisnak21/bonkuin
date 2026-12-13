@@ -1,7 +1,8 @@
-import { notImplemented } from "@/lib/http";
+import type { NextRequest } from "next/server";
+import { handleLogin } from "@/lib/login-handler";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
-  return notImplemented("POST /api/login");
+export async function POST(request: NextRequest) {
+  return handleLogin(request);
 }

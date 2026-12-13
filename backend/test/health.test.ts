@@ -15,18 +15,6 @@ import {
 } from "../src/db";
 import { runSeed } from "../src/db/seed";
 import { checkHealthResponse } from "../src/lib/health";
-import {
-  AuthNotImplementedError,
-  authenticateRequest,
-  generateApiToken,
-  hashPassword,
-  hashToken,
-  verifyPassword,
-} from "../src/lib/auth";
-import {
-  calculateSplitBill,
-  SplitCalculatorNotImplementedError,
-} from "../src/lib/split-calculator";
 
 describe("API route stubs & Neon DB wiring", () => {
   const originalDatabaseUrl = process.env.DATABASE_URL;
@@ -114,29 +102,42 @@ describe("API route stubs & Neon DB wiring", () => {
     expect(typeof runSeed).toBe("function");
   });
 
-  it("returns consistent 501 NOT_IMPLEMENTED stubs for all 4 PRD endpoints", async () => {
-    const loginRes = await postLogin();
-    expect(loginRes.status).toBe(501);
-    expect((await loginRes.json()).error.code).toBe("NOT_IMPLEMENTED");
+  it("routes all 4 PRD endpoints through live handlers cleanly", async () => {
+    const loginRes = await postLogin(
+      new NextRequest("http://localhost/api/login", {
+        method: "POST",
+        body: "{bad-json",
+      }),
+    );
+    expect(loginRes.status).toBe(400);
+    expect((await loginRes.json()).error.code).toBe("INVALID_JSON");
 
-    const getExpRes = await getExpenses();
-    expect(getExpRes.status).toBe(501);
-    expect((await getExpRes.json()).error.code).toBe("NOT_IMPLEMENTED");
+    const getExpRes = await getExpenses(
+      new NextRequest("http://localhost/api/expenses?month=2026-12"),
+    );
+    expect(getExpRes.status).toBe(401);
+    expect((await getExpRes.json()).error.code).toBe("UNAUTHORIZED");
 
-    const postExpRes = await postExpenses();
-    expect(postExpRes.status).toBe(501);
-    expect((await postExpRes.json()).error.code).toBe("NOT_IMPLEMENTED");
+    const postExpRes = await postExpenses(
+      new NextRequest("http://localhost/api/expenses", { method: "POST" }),
+    );
+    expect(postExpRes.status).toBe(401);
+    expect((await postExpRes.json()).error.code).toBe("UNAUTHORIZED");
 
     const delExpRes = await deleteExpense(
       new NextRequest("http://localhost/api/expenses/1", { method: "DELETE" }),
       { params: Promise.resolve({ id: "1" }) },
     );
-    expect(delExpRes.status).toBe(501);
-    expect((await delExpRes.json()).error.code).toBe("NOT_IMPLEMENTED");
+    expect(delExpRes.status).toBe(401);
+    expect((await delExpRes.json()).error.code).toBe("UNAUTHORIZED");
 
-    const splitRes = await postSplitBills();
-    expect(splitRes.status).toBe(501);
-    expect((await splitRes.json()).error.code).toBe("NOT_IMPLEMENTED");
+    const splitRes = await postSplitBills(
+      new NextRequest("http://localhost/api/split-bills", {
+        method: "POST",
+      }),
+    );
+    expect(splitRes.status).toBe(401);
+    expect((await splitRes.json()).error.code).toBe("UNAUTHORIZED");
   });
 
   it("throws descriptive error from DB helpers only when called without DATABASE_URL", async () => {
@@ -145,23 +146,5 @@ describe("API route stubs & Neon DB wiring", () => {
     await expect(withTransactionDb(async () => true)).rejects.toThrow(
       "Missing DATABASE_URL",
     );
-  });
-
-  it("exposes explicit typed scaffold stubs for auth and split calculator", async () => {
-    expect(() => generateApiToken()).toThrow(AuthNotImplementedError);
-    expect(() => hashToken("abc")).toThrow(AuthNotImplementedError);
-    await expect(hashPassword("secret")).rejects.toThrow(
-      AuthNotImplementedError,
-    );
-    await expect(verifyPassword("secret", "hash")).rejects.toThrow(
-      AuthNotImplementedError,
-    );
-    await expect(
-      authenticateRequest(new Request("http://localhost")),
-    ).rejects.toThrow(AuthNotImplementedError);
-
-    expect(() =>
-      calculateSplitBill({ items: [], taxPercent: 0, deliveryFee: 0 }),
-    ).toThrow(SplitCalculatorNotImplementedError);
   });
 });

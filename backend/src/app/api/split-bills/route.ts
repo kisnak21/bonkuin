@@ -1,7 +1,8 @@
-import { notImplemented } from "@/lib/http";
+import type { NextRequest } from "next/server";
+import { handleCreateSplitBill } from "@/lib/split-bills-handler";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
-  return notImplemented("POST /api/split-bills");
+export async function POST(request: NextRequest) {
+  return handleCreateSplitBill(request);
 }

@@ -1,5 +1,5 @@
-import { type NextRequest } from "next/server";
-import { notImplemented } from "@/lib/http";
+import type { NextRequest } from "next/server";
+import { handleDeleteExpense } from "@/lib/expenses-handler";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +7,6 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  void request;
-  await context.params;
-  return notImplemented("DELETE /api/expenses/[id]");
+  const params = await context.params;
+  return handleDeleteExpense(request, params);
 }

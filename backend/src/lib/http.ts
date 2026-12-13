@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import type { ZodError } from "zod";
+import { sanitizeDatabaseError } from "@/db";
 
 export interface HttpErrorEnvelope {
   error: {
@@ -36,6 +38,35 @@ export function notImplemented(
     "NOT_IMPLEMENTED",
     `Endpoint ${endpointLabel} belum diimplementasikan.`,
     501,
+  );
+}
+
+export function validationError(
+  zodError: ZodError,
+  fallbackMessage = "Data permintaan belum valid.",
+): NextResponse<HttpErrorEnvelope> {
+  const firstMessage = zodError.issues[0]?.message ?? fallbackMessage;
+  return jsonError("VALIDATION_ERROR", firstMessage, 400, {
+    issues: zodError.issues.map((issue) => ({
+      path: issue.path.join("."),
+      message: issue.message,
+    })),
+  });
+}
+
+export function toIsoTimestamp(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : String(value);
+}
+
+export function handleApiError(
+  contextLabel: string,
+  error: unknown,
+): NextResponse<HttpErrorEnvelope> {
+  console.error(`${contextLabel} failed:`, sanitizeDatabaseError(error));
+  return jsonError(
+    "INTERNAL_ERROR",
+    "Terjadi gangguan pada layanan. Silakan coba lagi.",
+    500,
   );
 }
 
