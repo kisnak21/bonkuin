@@ -8,6 +8,11 @@ import {
 } from "@/db/schema";
 import { requireAuth, type RequestAuthenticator } from "@/lib/auth";
 import {
+  readIdempotencyKey,
+  runIdempotentWrite,
+  type WriteTransaction,
+} from "@/lib/idempotency";
+import {
   getJakartaDateString,
   serializeExpense,
 } from "@/lib/expenses-handler";
@@ -58,6 +63,7 @@ export interface SplitBillsHandlerDeps {
   persist?: SplitBillPersistFn;
   authenticate?: RequestAuthenticator;
   now?: () => Date;
+  transaction?: WriteTransaction;
 }
 
 export async function persistSplitBillWithTx(
@@ -158,6 +164,8 @@ export async function handleCreateSplitBill(
     }
 
     const data = validated.data;
+    const idempotency = readIdempotencyKey(request);
+    if (!idempotency.ok) return idempotency.response;
     const resolvedTitle = data.title.length > 0 ? data.title : "Split Bill";
     const normalizedItems = data.items.map((item, index) => ({
       id: item.id ?? String(index + 1),
@@ -202,8 +210,7 @@ export async function handleCreateSplitBill(
       };
     }
 
-    const persist = deps.persist ?? defaultPersistSplitBill;
-    const persisted = await persist({
+    const input: SplitBillPersistInput = {
       userId: auth.user.id,
       title: resolvedTitle,
       taxPercent: data.tax_percent.toFixed(2),
@@ -215,7 +222,26 @@ export async function handleCreateSplitBill(
         participantsJson: item.participants,
       })),
       myExpense,
-    });
+    };
+
+    if (idempotency.key !== null) {
+      return await runIdempotentWrite(
+        {
+          userId: auth.user.id,
+          operation: "create_split_bill",
+          key: idempotency.key,
+          payload: data,
+        },
+        async (tx) => {
+          const persisted = await persistSplitBillWithTx(tx, input);
+          return serializeSplitBillResponse(persisted, calcResult);
+        },
+        deps.transaction,
+      );
+    }
+
+    const persist = deps.persist ?? defaultPersistSplitBill;
+    const persisted = await persist(input);
 
     return jsonOk(serializeSplitBillResponse(persisted, calcResult), 201);
   } catch (error) {

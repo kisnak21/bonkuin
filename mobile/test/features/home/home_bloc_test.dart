@@ -26,6 +26,7 @@ class _ControlledExpenseRepository implements ExpenseRepository {
     String? note,
     required DateTime spentAt,
     ExpenseSource source = ExpenseSource.manual,
+    String? idempotencyKey,
   }) async {
     throw UnimplementedError();
   }

@@ -21,6 +21,39 @@ void main() {
   }
 
   group('SplitBillBloc', () {
+    test(
+      'saving an older draft leaves edits made during the request unsaved',
+      () async {
+        final expenseRepo = FakeExpenseRepository(
+          delay: Duration.zero,
+          initialExpenses: const [],
+        );
+        final bloc = makeBloc(
+          splitRepo: FakeSplitBillRepository(
+            expenseRepository: expenseRepo,
+            delay: const Duration(milliseconds: 100),
+          ),
+        );
+        addTearDown(bloc.close);
+        bloc.add(
+          SplitBillItemUpdated(id: bloc.state.items.first.id, price: 30000),
+        );
+        await bloc.stream.firstWhere(
+          (state) => state.result.itemsSubtotal == 30000,
+        );
+        bloc.add(const SplitBillSubmitted());
+        await bloc.stream.firstWhere((state) => state.isSubmitting);
+        bloc.add(const SplitBillTitleChanged('Draft berikutnya'));
+        await bloc.stream.firstWhere(
+          (state) => state.title == 'Draft berikutnya',
+        );
+        await bloc.stream.firstWhere((state) => !state.isSubmitting);
+        expect(bloc.state.didSaveAnyExpense, isTrue);
+        expect(bloc.state.hasSavedCurrentDraft, isFalse);
+        expect(bloc.state.canSubmit, isTrue);
+      },
+    );
+
     test('calculates reactive totals and flags unassigned item when all participants toggled off', () {
       final bloc = makeBloc();
       addTearDown(bloc.close);

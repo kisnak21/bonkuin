@@ -25,7 +25,11 @@ class FakeSplitBillRepository implements SplitBillRepository {
   final List<SplitBillSaveResponse> savedBills = [];
 
   @override
-  Future<SplitBillSaveResponse> saveSplitBill(SaveSplitBillInput input) async {
+  Future<SplitBillSaveResponse> saveSplitBill(
+    SaveSplitBillInput input, {
+    String? idempotencyKey,
+    DateTime? spentAt,
+  }) async {
     if (delay > Duration.zero) await Future<void>.delayed(delay);
 
     final result = calculateSplitBill(
@@ -60,7 +64,7 @@ class FakeSplitBillRepository implements SplitBillRepository {
         amount: myShare.total,
         category: ExpenseCategory.makan,
         note: resolvedTitle,
-        spentAt: _clock(),
+        spentAt: spentAt ?? _clock(),
         source: ExpenseSource.splitBill,
       );
     }

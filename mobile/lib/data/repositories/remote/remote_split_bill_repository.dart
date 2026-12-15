@@ -13,10 +13,15 @@ class RemoteSplitBillRepository implements SplitBillRepository {
   final DateTime Function() _clock;
 
   @override
-  Future<SplitBillSaveResponse> saveSplitBill(SaveSplitBillInput input) async {
+  Future<SplitBillSaveResponse> saveSplitBill(
+    SaveSplitBillInput input, {
+    String? idempotencyKey,
+    DateTime? spentAt,
+  }) async {
     final response = await _apiClient.postJson(
       '/api/split-bills',
-      body: input.toApiJson(spentAt: _clock()),
+      body: input.toApiJson(spentAt: spentAt ?? _clock()),
+      idempotencyKey: idempotencyKey,
     );
     return SplitBillSaveResponse.fromJson(response);
   }

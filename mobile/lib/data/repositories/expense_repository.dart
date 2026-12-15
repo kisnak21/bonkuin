@@ -9,6 +9,7 @@ abstract interface class ExpenseRepository {
     String? note,
     required DateTime spentAt,
     ExpenseSource source = ExpenseSource.manual,
+    String? idempotencyKey,
   });
 
   Future<void> deleteExpense(int id);

@@ -6,6 +6,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -71,6 +72,21 @@ export const splitBillItems = pgTable("split_bill_items", {
   participantsJson: jsonb("participants_json").$type<string[]>().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const idempotencyRequests = pgTable(
+  "idempotency_requests",
+  {
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    operation: text("operation").notNull(),
+    key: text("key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    responseBody: jsonb("response_body").$type<unknown>(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.operation, table.key] })],
+);
 
 export type UserRow = typeof users.$inferSelect;
 export type NewUserRow = typeof users.$inferInsert;

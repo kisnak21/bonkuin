@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bonkuin/data/models/expense_model.dart';
@@ -8,6 +9,9 @@ import 'package:bonkuin/data/repositories/remote/remote_auth_repository.dart';
 import 'package:bonkuin/data/repositories/remote/remote_expense_repository.dart';
 import 'package:bonkuin/data/repositories/remote/remote_split_bill_repository.dart';
 import 'package:bonkuin/data/storage/session_storage.dart';
+import 'package:bonkuin/features/expense/cubit/add_expense_cubit.dart';
+import 'package:bonkuin/features/split_bill/bloc/split_bill_bloc.dart';
+import 'package:bonkuin/features/split_bill/bloc/split_bill_event.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -40,6 +44,144 @@ class _MemorySessionStorage implements SessionStorage {
 }
 
 void main() {
+  test(
+    'expense retry after a lost response records one purchase across midnight',
+    () async {
+      final storage = _MemorySessionStorage()..token = 'test-token';
+      final purchases = <Map<String, dynamic>>[];
+      final savedByKey = <String, Map<String, dynamic>>{};
+      final requests = <http.Request>[];
+      var now = DateTime(2026, 12, 15, 23, 59);
+      final client = BonkuinApiClient(
+        sessionStorage: storage,
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          final key = request.headers['idempotency-key'];
+          final payload = jsonDecode(request.body) as Map<String, dynamic>;
+          var saved = key == null ? null : savedByKey[key];
+          if (saved == null) {
+            saved = {
+              'id': purchases.length + 1,
+              ...payload,
+              'source': 'manual',
+            };
+            purchases.add(saved);
+            if (key != null) savedByKey[key] = saved;
+          }
+          if (requests.length == 1) {
+            throw TimeoutException('Response lost after commit');
+          }
+          return http.Response(jsonEncode(saved), 201);
+        }),
+      );
+      addTearDown(client.dispose);
+      final cubit = AddExpenseCubit(
+        expenseRepository: RemoteExpenseRepository(apiClient: client),
+        clock: () => now,
+      );
+      addTearDown(cubit.close);
+      cubit.appendDigit(5);
+      expect(await cubit.submit(), isNull);
+      now = DateTime(2026, 12, 16, 0, 1);
+      final created = await cubit.submit();
+      expect(purchases, hasLength(1));
+      expect(created?.spentAt, DateTime(2026, 12, 15));
+      expect(requests[0].headers['idempotency-key'], isNotEmpty);
+      expect(
+        requests[1].headers['idempotency-key'],
+        requests[0].headers['idempotency-key'],
+      );
+      expect(requests[1].body, requests[0].body);
+      await cubit.submit();
+      expect(purchases, hasLength(2));
+      expect(
+        requests[2].headers['idempotency-key'],
+        isNot(requests[0].headers['idempotency-key']),
+      );
+    },
+  );
+
+  test(
+    'split bill retry after a lost response reuses its key and body',
+    () async {
+      final storage = _MemorySessionStorage()..token = 'test-token';
+      final savedByKey = <String, Map<String, dynamic>>{};
+      final requests = <http.Request>[];
+      var writes = 0;
+      final client = BonkuinApiClient(
+        sessionStorage: storage,
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          final key = request.headers['idempotency-key'];
+          var saved = key == null ? null : savedByKey[key];
+          if (saved == null) {
+            writes++;
+            saved = {
+              'split_bill': {
+                'id': writes,
+                'title': 'Split Bill',
+                'tax_percent': 0,
+                'delivery_fee': 0,
+                'items_subtotal': 30000,
+                'total_tax': 0,
+                'total_amount': 30000,
+              },
+              'per_person': [
+                {
+                  'name': 'Aku',
+                  'subtotal': 15000,
+                  'tax_share': 0,
+                  'delivery_share': 0,
+                  'total': 15000,
+                },
+                {
+                  'name': 'Budi',
+                  'subtotal': 15000,
+                  'tax_share': 0,
+                  'delivery_share': 0,
+                  'total': 15000,
+                },
+              ],
+              'saved_expense': null,
+            };
+            if (key != null) savedByKey[key] = saved;
+          }
+          if (requests.length == 1) {
+            throw TimeoutException('Response lost after commit');
+          }
+          return http.Response(jsonEncode(saved), 201);
+        }),
+      );
+      addTearDown(client.dispose);
+      final bloc = SplitBillBloc(
+        splitBillRepository: RemoteSplitBillRepository(apiClient: client),
+      );
+      addTearDown(bloc.close);
+      bloc.add(
+        SplitBillItemUpdated(id: bloc.state.items.first.id, price: 30000),
+      );
+      await bloc.stream.firstWhere(
+        (state) => state.result.itemsSubtotal == 30000,
+      );
+      bloc.add(const SplitBillSubmitted());
+      await bloc.stream.firstWhere((state) => state.errorMessage != null);
+      bloc.add(const SplitBillSubmitted());
+      await bloc.stream.firstWhere((state) => state.hasSavedCurrentDraft);
+      expect(writes, 1);
+      expect(requests[0].headers['idempotency-key'], isNotEmpty);
+      expect(
+        requests[1].headers['idempotency-key'],
+        requests[0].headers['idempotency-key'],
+      );
+      expect(requests[1].body, requests[0].body);
+      bloc.add(const SplitBillTitleChanged('Tagihan baru'));
+      await bloc.stream.firstWhere((state) => state.title == 'Tagihan baru');
+      bloc.add(const SplitBillSubmitted());
+      await bloc.stream.firstWhere((state) => state.hasSavedCurrentDraft);
+      expect(writes, 2);
+    },
+  );
+
   group('RemoteAuthRepository', () {
     test('login persists token and user cleanly, restores on currentUser, and clears on logout', () async {
       final storage = _MemorySessionStorage();

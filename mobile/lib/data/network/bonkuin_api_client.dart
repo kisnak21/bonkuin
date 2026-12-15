@@ -64,25 +64,20 @@ class BonkuinApiClient {
     String path, {
     required Map<String, dynamic> body,
     bool authenticated = true,
+    String? idempotencyKey,
   }) async {
     final response = await _send(
       method: 'POST',
       path: path,
       body: body,
       authenticated: authenticated,
+      idempotencyKey: idempotencyKey,
     );
     return _decodeJsonObject(response);
   }
 
-  Future<void> delete(
-    String path, {
-    bool authenticated = true,
-  }) async {
-    await _send(
-      method: 'DELETE',
-      path: path,
-      authenticated: authenticated,
-    );
+  Future<void> delete(String path, {bool authenticated = true}) async {
+    await _send(method: 'DELETE', path: path, authenticated: authenticated);
   }
 
   Future<http.Response> _send({
@@ -91,8 +86,10 @@ class BonkuinApiClient {
     Map<String, String>? queryParameters,
     Map<String, dynamic>? body,
     required bool authenticated,
+    String? idempotencyKey,
   }) async {
     final headers = <String, String>{'accept': 'application/json'};
+    if (idempotencyKey != null) headers['idempotency-key'] = idempotencyKey;
 
     if (authenticated) {
       final token = await _sessionStorage.readToken();
@@ -121,7 +118,11 @@ class BonkuinApiClient {
         'GET' => _httpClient.get(uri, headers: headers),
         'POST' => _httpClient.post(uri, headers: headers, body: encodedBody),
         'DELETE' => _httpClient.delete(uri, headers: headers),
-        _ => throw ArgumentError.value(method, 'method', 'Unsupported HTTP method'),
+        _ => throw ArgumentError.value(
+          method,
+          'method',
+          'Unsupported HTTP method',
+        ),
       };
       response = await future.timeout(_timeout);
     } on TimeoutException {

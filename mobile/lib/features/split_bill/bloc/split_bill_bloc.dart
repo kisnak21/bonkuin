@@ -1,4 +1,5 @@
 import 'package:bonkuin/data/models/split_bill_model.dart';
+import 'package:bonkuin/data/network/idempotency_key.dart';
 import 'package:bonkuin/data/repositories/split_bill_repository.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_event.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_state.dart';
@@ -7,8 +8,9 @@ import 'package:bonkuin/utils/split_calculator.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
-  SplitBillBloc({required this.splitBillRepository})
-    : super(_initialState()) {
+  SplitBillBloc({required this.splitBillRepository, DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now,
+      super(_initialState()) {
     on<SplitBillTitleChanged>(_onTitleChanged);
     on<SplitBillParticipantAdded>(_onParticipantAdded);
     on<SplitBillParticipantRemoved>(_onParticipantRemoved);
@@ -24,6 +26,10 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
   }
 
   final SplitBillRepository splitBillRepository;
+  final DateTime Function() _clock;
+  SaveSplitBillInput? _pendingInput;
+  String? _pendingKey;
+  DateTime? _pendingSpentAt;
   int _nextItemCounter = 2;
 
   static SplitBillState _initialState() {
@@ -205,10 +211,7 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
     _emitDraft(emit, items: nextItems);
   }
 
-  void _onTaxChanged(
-    SplitBillTaxChanged event,
-    Emitter<SplitBillState> emit,
-  ) {
+  void _onTaxChanged(SplitBillTaxChanged event, Emitter<SplitBillState> emit) {
     final safeTax = (!event.taxPercent.isFinite || event.taxPercent < 0)
         ? 0.0
         : event.taxPercent.clamp(0.0, 100.0);
@@ -219,7 +222,10 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
     SplitBillDeliveryChanged event,
     Emitter<SplitBillState> emit,
   ) {
-    _emitDraft(emit, deliveryFee: event.deliveryFee < 0 ? 0 : event.deliveryFee);
+    _emitDraft(
+      emit,
+      deliveryFee: event.deliveryFee < 0 ? 0 : event.deliveryFee,
+    );
   }
 
   void _onSaveMyShareToggled(
@@ -229,42 +235,50 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
     _emitDraft(emit, saveMyShare: event.saveMyShare);
   }
 
+  SaveSplitBillInput _submissionInput() => SaveSplitBillInput(
+    title: state.title,
+    taxPercent: state.taxPercent,
+    deliveryFee: state.deliveryFee,
+    myName: state.myName,
+    saveMyShare: state.saveMyShare,
+    items: state.items.where((item) => item.price > 0).toList(),
+  );
+
   Future<void> _onSubmitted(
     SplitBillSubmitted event,
     Emitter<SplitBillState> emit,
   ) async {
     if (!state.canSubmit) return;
+    final input = _submissionInput();
+    if (_pendingInput != input) {
+      _pendingInput = input;
+      _pendingKey = createIdempotencyKey();
+      _pendingSpentAt = _clock();
+    }
     emit(state.copyWith(isSubmitting: true, clearErrorMessage: true));
     try {
       final response = await splitBillRepository.saveSplitBill(
-        SaveSplitBillInput(
-          title: state.title,
-          taxPercent: state.taxPercent,
-          deliveryFee: state.deliveryFee,
-          myName: state.myName,
-          saveMyShare: state.saveMyShare,
-          items: state.items.where((i) => i.price > 0).toList(),
-        ),
+        input,
+        idempotencyKey: _pendingKey,
+        spentAt: _pendingSpentAt,
       );
+      _pendingInput = null;
+      final savedCurrentDraft = input == _submissionInput();
       final confirmation = response.savedExpense != null
           ? 'Porsi ${RupiahFormatter.format(response.savedExpense!.amount)} tercatat ke pengeluaran.'
           : 'Split bill tersimpan.';
       emit(
         state.copyWith(
           isSubmitting: false,
-          hasSavedCurrentDraft: true,
+          hasSavedCurrentDraft: savedCurrentDraft,
           didSaveAnyExpense:
               state.didSaveAnyExpense || response.savedExpense != null,
-          savedConfirmation: confirmation,
+          savedConfirmation: savedCurrentDraft ? confirmation : null,
+          clearSavedConfirmation: !savedCurrentDraft,
         ),
       );
     } catch (error) {
-      emit(
-        state.copyWith(
-          isSubmitting: false,
-          errorMessage: error.toString(),
-        ),
-      );
+      emit(state.copyWith(isSubmitting: false, errorMessage: error.toString()));
     }
   }
 }

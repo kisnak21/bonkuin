@@ -1,19 +1,21 @@
 import 'package:bonkuin/data/models/expense_model.dart';
+import 'package:bonkuin/data/network/idempotency_key.dart';
 import 'package:bonkuin/data/repositories/expense_repository.dart';
 import 'package:bonkuin/features/expense/cubit/add_expense_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AddExpenseCubit extends Cubit<AddExpenseState> {
-  AddExpenseCubit({
-    required this.expenseRepository,
-    DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now,
-       super(const AddExpenseState());
+  AddExpenseCubit({required this.expenseRepository, DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now,
+      super(const AddExpenseState());
 
   static const int maxAmount = 999999999;
 
   final ExpenseRepository expenseRepository;
   final DateTime Function() _clock;
+  ({int amount, ExpenseCategory category, String note})? _pendingValues;
+  String? _pendingKey;
+  DateTime? _pendingSpentAt;
 
   void appendDigit(int digit) {
     if (digit < 0 || digit > 9) return;
@@ -49,24 +51,31 @@ class AddExpenseCubit extends Cubit<AddExpenseState> {
 
   Future<ExpenseModel?> submit() async {
     if (state.amount <= 0 || state.isSubmitting) return null;
+    final values = (
+      amount: state.amount,
+      category: state.category,
+      note: state.note,
+    );
+    if (_pendingValues != values) {
+      final now = _clock();
+      _pendingValues = values;
+      _pendingKey = createIdempotencyKey();
+      _pendingSpentAt = DateTime(now.year, now.month, now.day);
+    }
     emit(state.copyWith(isSubmitting: true, clearErrorMessage: true));
     try {
-      final now = _clock();
       final created = await expenseRepository.createExpense(
-        amount: state.amount,
-        category: state.category,
-        note: state.note,
-        spentAt: DateTime(now.year, now.month, now.day),
+        amount: values.amount,
+        category: values.category,
+        note: values.note,
+        spentAt: _pendingSpentAt!,
+        idempotencyKey: _pendingKey,
       );
+      _pendingValues = null;
       emit(state.copyWith(isSubmitting: false));
       return created;
     } catch (error) {
-      emit(
-        state.copyWith(
-          isSubmitting: false,
-          errorMessage: error.toString(),
-        ),
-      );
+      emit(state.copyWith(isSubmitting: false, errorMessage: error.toString()));
       return null;
     }
   }

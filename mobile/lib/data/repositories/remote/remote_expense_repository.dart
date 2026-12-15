@@ -37,6 +37,7 @@ class RemoteExpenseRepository implements ExpenseRepository {
     String? note,
     required DateTime spentAt,
     ExpenseSource source = ExpenseSource.manual,
+    String? idempotencyKey,
   }) async {
     final response = await _apiClient.postJson(
       '/api/expenses',
@@ -46,6 +47,7 @@ class RemoteExpenseRepository implements ExpenseRepository {
         note: note,
         spentAt: spentAt,
       ),
+      idempotencyKey: idempotencyKey,
     );
     return ExpenseModel.fromJson(response);
   }

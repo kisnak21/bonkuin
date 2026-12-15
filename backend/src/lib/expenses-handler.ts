@@ -1,8 +1,17 @@
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { getHttpDb } from "@/db";
+import {
+  getHttpDb,
+  type BonkuinHttpDb,
+  type BonkuinTransactionClient,
+} from "@/db";
 import { expenses, type ExpenseRow } from "@/db/schema";
 import { requireAuth, type RequestAuthenticator } from "@/lib/auth";
+import {
+  readIdempotencyKey,
+  runIdempotentWrite,
+  type WriteTransaction,
+} from "@/lib/idempotency";
 import {
   handleApiError,
   jsonError,
@@ -48,12 +57,15 @@ export interface ExpensesStore {
 export interface ExpensesHandlerDeps {
   store?: ExpensesStore;
   authenticate?: RequestAuthenticator;
+  transaction?: WriteTransaction;
 }
 
-function createDrizzleExpensesStore(): ExpensesStore {
+function createDrizzleExpensesStore(
+  db: BonkuinHttpDb | BonkuinTransactionClient = getHttpDb(),
+): ExpensesStore {
   return {
     async listByMonth({ userId, startDate, nextMonthStartDate }) {
-      return getHttpDb()
+      return db
         .select()
         .from(expenses)
         .where(
@@ -66,17 +78,17 @@ function createDrizzleExpensesStore(): ExpensesStore {
         .orderBy(desc(expenses.spentAt), desc(expenses.id));
     },
     async createExpense(input) {
-      const inserted = await getHttpDb()
+      const inserted = await db
         .insert(expenses)
         .values(input)
         .returning();
       return inserted[0];
     },
     async deleteOwnedExpense({ id, userId }) {
-      const deleted = await getHttpDb()
+      const deleted = await db
         .delete(expenses)
         .where(and(eq(expenses.id, id), eq(expenses.userId, userId)))
-        .returning({ id: expenses.id });
+        .returning();
       return deleted.length > 0;
     },
   };
@@ -179,15 +191,36 @@ export async function handleCreateExpense(
       return validationError(validated.error);
     }
 
-    const store = deps.store ?? createDrizzleExpensesStore();
-    const created = await store.createExpense({
+    const idempotency = readIdempotencyKey(request);
+    if (!idempotency.ok) return idempotency.response;
+
+    const input = {
       userId: auth.user.id,
       amount: validated.data.amount,
       category: validated.data.category,
       note: validated.data.note,
       spentAt: validated.data.spent_at,
-      source: "manual",
-    });
+      source: "manual" as const,
+    };
+
+    if (idempotency.key !== null) {
+      return await runIdempotentWrite(
+        {
+          userId: auth.user.id,
+          operation: "create_expense",
+          key: idempotency.key,
+          payload: validated.data,
+        },
+        async (tx) => {
+          const created = await createDrizzleExpensesStore(tx).createExpense(input);
+          return serializeExpense(created);
+        },
+        deps.transaction,
+      );
+    }
+
+    const store = deps.store ?? createDrizzleExpensesStore();
+    const created = await store.createExpense(input);
 
     return jsonOk(serializeExpense(created), 201);
   } catch (error) {

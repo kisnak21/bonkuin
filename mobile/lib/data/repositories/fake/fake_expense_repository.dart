@@ -57,6 +57,7 @@ class FakeExpenseRepository implements ExpenseRepository {
     String? note,
     required DateTime spentAt,
     ExpenseSource source = ExpenseSource.manual,
+    String? idempotencyKey,
   }) async {
     if (delay > Duration.zero) await Future<void>.delayed(delay);
     final normalizedNote = note?.trim();
