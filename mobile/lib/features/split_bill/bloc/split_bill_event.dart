@@ -1,3 +1,4 @@
+import 'package:bonkuin/data/models/expense_model.dart';
 import 'package:equatable/equatable.dart';
 
 sealed class SplitBillEvent extends Equatable {
@@ -100,4 +101,11 @@ final class SplitBillSaveMyShareToggled extends SplitBillEvent {
 
 final class SplitBillSubmitted extends SplitBillEvent {
   const SplitBillSubmitted();
+}
+
+final class SplitBillCategoryChanged extends SplitBillEvent {
+  const SplitBillCategoryChanged(this.category);
+  final ExpenseCategory category;
+  @override
+  List<Object?> get props => [category];
 }

@@ -115,7 +115,7 @@ function defaultPersistSplitBill(
   return withTransactionDb((tx) => persistSplitBillWithTx(tx, input));
 }
 
-function serializeSplitBillResponse(
+export function serializeSplitBillResponse(
   persisted: SplitBillPersistResult,
   calcResult: SplitCalcResult,
 ) {
@@ -203,7 +203,7 @@ export async function handleCreateSplitBill(
 
       myExpense = {
         amount: myShare.total,
-        category: "Makan",
+        category: data.category,
         note: resolvedTitle,
         spentAt: data.spent_at ?? getJakartaDateString(deps.now?.() ?? new Date()),
         source: "split_bill",
@@ -225,12 +225,14 @@ export async function handleCreateSplitBill(
     };
 
     if (idempotency.key !== null) {
+      // Keep retries from clients/drafts created before category selection valid.
+      const { category, ...legacyPayload } = data;
       return await runIdempotentWrite(
         {
           userId: auth.user.id,
           operation: "create_split_bill",
           key: idempotency.key,
-          payload: data,
+          payload: category === "Makan" ? legacyPayload : data,
         },
         async (tx) => {
           const persisted = await persistSplitBillWithTx(tx, input);

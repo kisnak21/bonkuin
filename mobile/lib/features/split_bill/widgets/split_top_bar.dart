@@ -2,9 +2,14 @@ import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SplitTopBar extends StatelessWidget {
-  const SplitTopBar({super.key, required this.onBack});
+  const SplitTopBar({
+    super.key,
+    required this.onBack,
+    this.title = 'split bill',
+  });
 
   final VoidCallback onBack;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +34,7 @@ class SplitTopBar extends StatelessWidget {
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
-              'split bill',
+              title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.sketchNote(size: 26, color: AppColors.ink),

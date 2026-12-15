@@ -96,6 +96,24 @@ export const expenseIdParamSchema = z.object({
     .refine(Number.isSafeInteger, "ID pengeluaran terlalu besar."),
 });
 
+export const splitBillIdParamSchema = z.object({
+  id: z
+    .string()
+    .regex(POSITIVE_INT_ID_PATTERN, "ID tagihan harus angka positif.")
+    .transform(Number)
+    .refine(Number.isSafeInteger, "ID tagihan terlalu besar."),
+});
+
+export const splitBillHistoryQuerySchema = z.object({
+  before_id: splitBillIdParamSchema.shape.id.optional(),
+  limit: z
+    .string()
+    .regex(POSITIVE_INT_ID_PATTERN, "Batas riwayat harus angka positif.")
+    .transform(Number)
+    .refine((value) => value <= 50, "Maksimal 50 tagihan per halaman.")
+    .default(20),
+});
+
 export const splitBillItemInputSchema = z.object({
   id: z
     .string()
@@ -146,6 +164,7 @@ export const createSplitBillSchema = z
       .min(1, "Nama peserta utama wajib diisi.")
       .max(80, "Nama peserta utama terlalu panjang."),
     save_my_share: z.boolean().default(true),
+    category: z.enum(EXPENSE_CATEGORIES).default("Makan"),
     spent_at: z
       .string()
       .refine(isValidCalendarDate, "Format tanggal spent_at tidak valid.")

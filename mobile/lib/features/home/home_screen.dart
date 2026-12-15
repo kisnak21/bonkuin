@@ -13,6 +13,7 @@ import 'package:bonkuin/features/home/widgets/home_top_bar.dart';
 import 'package:bonkuin/features/home/widgets/logout_dialog.dart';
 import 'package:bonkuin/features/home/widgets/monthly_summary_header.dart';
 import 'package:bonkuin/features/home/widgets/quick_action_row.dart';
+import 'package:bonkuin/features/split_bill/split_bill_history_screen.dart';
 import 'package:bonkuin/features/split_bill/split_bill_screen.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:bonkuin/utils/rupiah_formatter.dart';
@@ -127,6 +128,17 @@ class HomeScreen extends StatelessWidget {
                       onTapAdd: handleAdd,
                       onTapSplitBill:
                           onTapSplitBill ?? () => _openSplitBill(context),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () => SplitBillHistoryScreen.push(
+                          context,
+                          repository: context.read<SplitBillRepository>(),
+                        ),
+                        icon: const Icon(Icons.history, size: 18),
+                        label: const Text('Riwayat split bill'),
+                      ),
                     ),
                     if (state.actionError != null) ...[
                       const SizedBox(height: AppSpacing.lg),

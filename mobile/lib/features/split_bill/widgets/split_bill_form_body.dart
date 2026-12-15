@@ -1,3 +1,4 @@
+import 'package:bonkuin/features/expense/widgets/category_chips.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_bloc.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_event.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_state.dart';
@@ -5,6 +6,7 @@ import 'package:bonkuin/features/split_bill/widgets/charges_section.dart';
 import 'package:bonkuin/features/split_bill/widgets/participant_section.dart';
 import 'package:bonkuin/features/split_bill/widgets/share_summary_card.dart';
 import 'package:bonkuin/features/split_bill/widgets/split_bill_items_section.dart';
+import 'package:bonkuin/features/split_bill/widgets/split_bill_share_actions.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:bonkuin/widgets/sketch_text_field.dart';
 import 'package:bonkuin/widgets/sketch_error_banner.dart';
@@ -86,6 +88,21 @@ class SplitBillFormBody extends StatelessWidget {
           onSaveMyShareChanged: (val) =>
               bloc.add(SplitBillSaveMyShareToggled(val)),
         ),
+        if (state.saveMyShare) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Kategori porsiku',
+            style: AppTypography.ui(size: 13, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          CategoryChips(
+            selected: state.category,
+            onSelected: (category) =>
+                bloc.add(SplitBillCategoryChanged(category)),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        SplitBillShareActions(title: state.title, result: state.result),
       ],
     );
   }

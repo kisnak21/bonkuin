@@ -56,6 +56,7 @@ class SaveSplitBillInput extends Equatable {
     required this.myName,
     required this.saveMyShare,
     required this.items,
+    this.category = ExpenseCategory.makan,
   });
 
   final String title;
@@ -63,6 +64,7 @@ class SaveSplitBillInput extends Equatable {
   final int deliveryFee;
   final String myName;
   final bool saveMyShare;
+  final ExpenseCategory category;
   final List<SplitBillItemInput> items;
 
   Map<String, dynamic> toApiJson({DateTime? spentAt}) => {
@@ -71,6 +73,7 @@ class SaveSplitBillInput extends Equatable {
     'delivery_fee': deliveryFee,
     'my_name': myName,
     'save_my_share': saveMyShare,
+    'category': category.label,
     if (spentAt != null) 'spent_at': RupiahFormatter.formatApiDate(spentAt),
     'items': [for (final item in items) item.toApiJson()],
   };
@@ -82,6 +85,7 @@ class SaveSplitBillInput extends Equatable {
     deliveryFee,
     myName,
     saveMyShare,
+    category,
     items,
   ];
 }

@@ -1,3 +1,4 @@
+import 'package:bonkuin/data/models/expense_model.dart';
 import 'package:bonkuin/data/models/split_bill_model.dart';
 import 'package:bonkuin/utils/split_calculator.dart';
 import 'package:equatable/equatable.dart';
@@ -18,6 +19,7 @@ class SplitBillState extends Equatable {
     this.taxPercent = 0,
     this.deliveryFee = 0,
     this.saveMyShare = true,
+    this.category = ExpenseCategory.makan,
     required this.result,
     this.isSubmitting = false,
     this.hasSavedCurrentDraft = false,
@@ -35,6 +37,7 @@ class SplitBillState extends Equatable {
   final double taxPercent;
   final int deliveryFee;
   final bool saveMyShare;
+  final ExpenseCategory category;
   final SplitCalcResult result;
   final bool isSubmitting;
   final bool hasSavedCurrentDraft;
@@ -79,6 +82,7 @@ class SplitBillState extends Equatable {
     double? taxPercent,
     int? deliveryFee,
     bool? saveMyShare,
+    ExpenseCategory? category,
     SplitCalcResult? result,
     bool? isSubmitting,
     bool? hasSavedCurrentDraft,
@@ -99,6 +103,7 @@ class SplitBillState extends Equatable {
       taxPercent: taxPercent ?? this.taxPercent,
       deliveryFee: deliveryFee ?? this.deliveryFee,
       saveMyShare: saveMyShare ?? this.saveMyShare,
+      category: category ?? this.category,
       result: result ?? this.result,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       hasSavedCurrentDraft: hasSavedCurrentDraft ?? this.hasSavedCurrentDraft,
@@ -125,6 +130,7 @@ class SplitBillState extends Equatable {
     taxPercent,
     deliveryFee,
     saveMyShare,
+    category,
     result,
     isSubmitting,
     hasSavedCurrentDraft,

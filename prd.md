@@ -13,7 +13,7 @@
 
 ### Scope MVP
 
-* **In scope:** Login berbasis Bearer token, catat pengeluaran dengan pilihan tanggal, edit pengeluaran, riwayat transaksi bulanan, hapus transaksi dengan gestur geser dan opsi urungkan, kalkulator *split bill* proporsional, simpan porsi pribadi hasil *split bill* ke daftar pengeluaran.
+* **In scope:** Login berbasis Bearer token, catat pengeluaran dengan pilihan tanggal, edit pengeluaran, riwayat transaksi bulanan, hapus transaksi dengan gestur geser dan opsi urungkan, kalkulator *split bill* proporsional, simpan porsi pribadi dengan pilihan kategori, riwayat split bill, serta salin dan bagikan ringkasan per orang.
 * **Out of scope:** Multi-mata uang, OCR struk otomatis, sinkronisasi rekening bank, upload foto struk, *dark/light theme switcher*, halaman web dashboard.
 
 ## 2. Arsitektur & Konfigurasi Teknis
@@ -56,6 +56,7 @@
 2. **`HomeScreen`**
    * Header ringkasan total pengeluaran bulan berjalan (rata kiri, angka besar tabular) dengan pemilih bulan (`YYYY-MM`).
    * Dua tombol aksi cepat dengan lebar asimetris: `+ Catat` (lebih lebar, aksen `#38BDF8`) dan `Split Bill` (sekunder, border `#E2E8F0`).
+   * Tautan `Riwayat split bill` membuka daftar tagihan tersimpan, terbaru lebih dulu. Daftar mendukung tarik untuk memperbarui, muat halaman berikutnya, serta coba lagi saat koneksi gagal.
    * Daftar transaksi terbaru yang dikelompokkan per tanggal (`spent_at`); ketuk transaksi untuk mengedit nominal, kategori, catatan, atau tanggal.
    * Geser kiri menyembunyikan transaksi dan memberi waktu 5 detik untuk `Urungkan` sebelum request hapus dikirim. Transaksi dikembalikan jika request gagal. Penghapusan tertunda diselesaikan saat aplikasi masuk latar belakang atau sebelum logout.
    * Cache bulanan tersimpan terenkripsi dan dipisahkan per akun serta lingkungan API. Saat pembaruan gagal, Beranda mempertahankan catatan dan total terakhir untuk bulan yang dipilih, menampilkan waktu pembaruan terakhir, dan menyediakan `Coba Lagi`.
@@ -72,8 +73,14 @@
      * Pajak dan ongkir dibagi proporsional sesuai rasio subtotal tiap orang terhadap total subtotal item.
      * Selisih pembulatan Rupiah (jika ada `1–2 Rp`) dialokasikan deterministik ke peserta dengan porsi terbesar (atau peserta pertama jika seri) sehingga jumlah total seluruh peserta **selalu sama persis** dengan grand total tagihan.
    * Tombol `Simpan Porsiku` mengirim payload ke backend dan otomatis mencatat porsi pengguna sebagai transaksi `expenses` dengan `source = 'split_bill'`.
+   * Kategori porsi pribadi dapat dipilih dari `Makan`, `Ngopi`, `Transport`, dan `Lainnya`, dengan nilai awal `Makan`. Pilihan ikut tersimpan dalam draft.
+   * Pembagian yang sudah lengkap dapat disalin atau dibagikan melalui menu berbagi perangkat. Ringkasan memuat judul, subtotal, pajak, ongkir, grand total, dan rincian tiap orang.
    * Draft tersimpan otomatis di perangkat dan dimuat kembali saat layar atau aplikasi dibuka ulang. Judul, peserta, item, pajak, ongkir, serta pilihan porsi pribadi dipertahankan. ID retry dan tanggal percobaan pertama ikut tersimpan agar melanjutkan request yang sempat timeout tetap memakai identitas yang sama.
    * Draft yang sudah dikonfirmasi tersimpan di server dibersihkan. Perubahan yang lebih baru tetap dipertahankan bila respons request sebelumnya datang terlambat.
+5. **Riwayat dan Rincian Split Bill**
+   * Hanya menampilkan tagihan milik pengguna yang sedang login. Ketuk tagihan untuk melihat item, peserta, serta rincian pembagian yang dapat disalin atau dibagikan kembali.
+   * Total tersimpan menjadi acuan perhitungan ulang, termasuk untuk tagihan lama dengan persentase pajak yang telah dibulatkan di database. Data yang tidak lengkap menampilkan pesan gagal memuat rincian.
+   * Riwayat tidak menandai porsi pribadi atau status pencatatan pengeluaran karena hubungan tersebut belum disimpan dalam skema tagihan.
 
 ## 5. Skema Database (PostgreSQL / Neon via Drizzle ORM)
 
@@ -134,6 +141,13 @@
   * Request: `{ "title": "Makan siang", "tax_percent": 10, "delivery_fee": 12000, "my_name": "Aku", "save_my_share": true, "items": [{ "name": "Ayam bakar", "price": 30000, "participants": ["Aku", "Budi"] }] }`
   * Response `201`: `{ "split_bill": {...}, "per_person": [{ "name": "Aku", "subtotal": 15000, "tax_share": 1500, "delivery_share": 6000, "total": 22500 }], "saved_expense": {...} }`
   * Wajib dibungkus `db.transaction(...)` (via `Pool` `@neondatabase/serverless`) agar penyimpanan `split_bills`, `split_bill_items`, dan `expenses` atomik.
+  * Field opsional `category` menentukan kategori pengeluaran porsi pribadi, dengan nilai awal `Makan`. Retry dari klien atau draft lama tetap memakai hash idempotensi yang sama untuk kategori awal.
+* `GET /api/split-bills?limit=20&before_id=<id>`
+  * Wajib Bearer token. Daftar hanya milik pengguna yang login, diurutkan berdasarkan ID menurun. `limit` menerima angka `1..50` dan `before_id` opsional berupa ID positif.
+  * Response `200`: `{ "items": [{ "id": 1, "title": "Makan siang", "tax_percent": 10, "delivery_fee": 12000, "total_amount": 45000, "created_at": "..." }], "next_before_id": null }`. Kirim kursor `next_before_id` untuk halaman berikutnya.
+* `GET /api/split-bills/[id]`
+  * Wajib Bearer token dan kepemilikan tagihan. Response `200` berisi `split_bill`, `items` dengan peserta, dan `per_person`. `saved_expense` bernilai `null` karena riwayat tidak menyimpan relasi ke pengeluaran.
+  * `404` untuk ID yang hilang atau milik pengguna lain, `400` untuk ID tidak valid, serta `422 DETAIL_UNAVAILABLE` jika rincian lama tidak dapat direkonstruksi sesuai total tersimpan.
 
 ## 7. Kriteria Penerimaan & Aturan Kerja AI Agent
 

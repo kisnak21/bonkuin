@@ -1,3 +1,4 @@
+import 'package:bonkuin/data/models/expense_model.dart';
 import 'package:bonkuin/data/models/split_bill_model.dart';
 
 class SplitBillDraft {
@@ -55,6 +56,7 @@ class SplitBillDraft {
     deliveryFee: input.deliveryFee,
     myName: input.myName,
     saveMyShare: input.saveMyShare,
+    category: input.category,
     items: input.items.where((item) => item.price > 0).toList(),
   );
 
@@ -70,6 +72,9 @@ class SplitBillDraft {
       deliveryFee: delivery,
       myName: json['my_name'] as String,
       saveMyShare: json['save_my_share'] as bool,
+      category: json['category'] == null
+          ? ExpenseCategory.makan
+          : ExpenseCategory.fromApiValue(json['category'] as String),
       items: List.unmodifiable(
         (json['items'] as List<dynamic>).map((entry) {
           final item = entry as Map<String, dynamic>;

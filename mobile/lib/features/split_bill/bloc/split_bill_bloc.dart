@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:bonkuin/data/models/split_bill_model.dart';
+import 'package:bonkuin/data/models/expense_model.dart';
 import 'package:bonkuin/data/models/split_bill_draft.dart';
+import 'package:bonkuin/data/models/split_bill_model.dart';
 import 'package:bonkuin/data/network/idempotency_key.dart';
 import 'package:bonkuin/data/repositories/split_bill_repository.dart';
 import 'package:bonkuin/data/storage/user_data_storage.dart';
@@ -31,6 +32,9 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
     on<SplitBillTaxChanged>(_onTaxChanged);
     on<SplitBillDeliveryChanged>(_onDeliveryChanged);
     on<SplitBillSaveMyShareToggled>(_onSaveMyShareToggled);
+    on<SplitBillCategoryChanged>(
+      (event, emit) => _emitDraft(emit, category: event.category),
+    );
     on<SplitBillSubmitted>(_onSubmitted);
     if (userDataStorage != null) add(const SplitBillStarted());
   }
@@ -81,6 +85,7 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
           taxPercent: input.taxPercent,
           deliveryFee: input.deliveryFee,
           saveMyShare: input.saveMyShare,
+          category: input.category,
           result: _recompute(
             items: input.items,
             participants: draft.participants,
@@ -109,6 +114,7 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
       deliveryFee: state.deliveryFee,
       myName: state.myName,
       saveMyShare: state.saveMyShare,
+      category: state.category,
       items: state.items,
     ),
     participants: state.participants,
@@ -211,6 +217,7 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
     double? taxPercent,
     int? deliveryFee,
     bool? saveMyShare,
+    ExpenseCategory? category,
   }) {
     if (state.isRestoring) return;
     final nextParticipants = participants ?? state.participants;
@@ -227,6 +234,7 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
         taxPercent: nextTax,
         deliveryFee: nextDelivery,
         saveMyShare: saveMyShare,
+        category: category,
         result: _recompute(
           items: nextItems,
           participants: nextParticipants,
@@ -379,6 +387,7 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
     deliveryFee: state.deliveryFee,
     myName: state.myName,
     saveMyShare: state.saveMyShare,
+    category: state.category,
     items: state.items.where((item) => item.price > 0).toList(),
   );
 

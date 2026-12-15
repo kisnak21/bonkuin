@@ -10,15 +10,15 @@ class ShareSummaryCard extends StatelessWidget {
   const ShareSummaryCard({
     super.key,
     required this.result,
-    required this.myName,
-    required this.saveMyShare,
-    required this.onSaveMyShareChanged,
+    this.myName = '',
+    this.saveMyShare = false,
+    this.onSaveMyShareChanged,
   });
 
   final SplitCalcResult result;
   final String myName;
   final bool saveMyShare;
-  final ValueChanged<bool> onSaveMyShareChanged;
+  final ValueChanged<bool>? onSaveMyShareChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -91,24 +91,26 @@ class ShareSummaryCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Simpan porsiku ke pengeluaran',
-                  style: AppTypography.ui(size: 13, weight: FontWeight.w600),
+          if (onSaveMyShareChanged != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Simpan porsiku ke pengeluaran',
+                    style: AppTypography.ui(size: 13, weight: FontWeight.w600),
+                  ),
                 ),
-              ),
-              Switch(
-                key: const ValueKey('save-my-share-switch'),
-                value: saveMyShare,
-                activeTrackColor: AppColors.accent,
-                activeThumbColor: AppColors.ink,
-                onChanged: onSaveMyShareChanged,
-              ),
-            ],
-          ),
+                Switch(
+                  key: const ValueKey('save-my-share-switch'),
+                  value: saveMyShare,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.ink,
+                  onChanged: onSaveMyShareChanged,
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
