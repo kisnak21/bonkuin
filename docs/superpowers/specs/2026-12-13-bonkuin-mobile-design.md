@@ -1,6 +1,7 @@
 # Bonkuin Stage 1 (Mobile) Design Specification
 
-> **Status:** Ready for user approval
+> **Status:** Implementasi Tahap 1 selesai pada `38ac789`, integrasi API selesai pada `5dff684`.
+> **Cakupan dokumen:** Arsip desain awal. Perbaikan sampai `da741d9`, pekerjaan yang belum selesai, dan status penerapan dicatat dalam [STATUS.md](../../STATUS.md), diperbarui `2026-12-15`.
 > **Target:** Tahap 1 (`mobile/` : Flutter + `flutter_bloc` + dummy repositories)
 > **Sumber utama:** [prd.md](../../../prd.md)
 

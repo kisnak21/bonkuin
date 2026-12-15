@@ -1,5 +1,8 @@
 # Bonkuin Monthly Report Implementation Plan
 
+> **Status per 2026-12-15:** Rencana laporan bulanan telah diselesaikan pada `38ac789`.
+> **Cakupan checklist:** Catatan pengerjaan dan verifikasi laporan tahap awal. Perubahan cache dan refresh pada Beranda serta verifikasi yang tertunda mengikuti [STATUS.md](../../STATUS.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add an inline Monthly Report Card (`MonthlyReportCard`) to `HomeScreen` backed by a deterministic Rupiah category aggregator (`calculateMonthlyReport`) so monthly spending totals and the highest-spend category (`Makan`, `Ngopi`, `Transport`, `Lainnya`) are immediately visible without extra taps.

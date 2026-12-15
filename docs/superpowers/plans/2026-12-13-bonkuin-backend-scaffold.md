@@ -1,5 +1,8 @@
 # Bonkuin Stage 2 Backend Scaffolding Implementation Plan
 
+> **Status per 2026-12-15:** Rencana scaffolding telah diselesaikan pada `8448d6c`. Stub route dilanjutkan menjadi API MVP pada `bc55563`, dengan deploy MVP sudah tercatat.
+> **Cakupan checklist:** Catatan pengerjaan dan verifikasi scaffolding. Skema idempotensi, endpoint baru, dan deploy yang belum dikonfirmasi mengikuti [STATUS.md](../../STATUS.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Scaffold the API-only Next.js App Router, Drizzle ORM, and Neon PostgreSQL project in `backend/` with Bun 1.4.5, locking in the 5-table database schema, Zod request contracts, service module boundaries, and uniform 501 API route stubs verified by `bun test`, `tsc --noEmit`, and `next build`.

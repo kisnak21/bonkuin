@@ -1,5 +1,8 @@
 # Bonkuin Stage 1 (Mobile) Implementation Plan
 
+> **Status per 2026-12-15:** Rencana Tahap 1 telah diselesaikan pada `38ac789`. Integrasi API dilanjutkan pada `5dff684`.
+> **Cakupan checklist:** Catatan pengerjaan dan verifikasi tahap awal. Fitur serta verifikasi terbaru mengikuti [STATUS.md](../../STATUS.md). Checklist ini tidak menyatakan bahwa perbaikan setelah MVP sudah diuji atau dirilis.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build Stage 1 of the Bonkuin mobile Flutter app (`mobile/`) with `flutter_bloc`, Style 1B (`Crisp Ledger + Sketchbook Modern`), deterministic `split_calculator.dart`, and 4 interactive dummy-backed screens ready for Stage 3 backend integration.

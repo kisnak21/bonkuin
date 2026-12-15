@@ -1,6 +1,7 @@
 # Bonkuin Monthly Report Feature Design Specification
 
-> **Status:** Ready for user approval
+> **Status:** Implementasi laporan bulanan selesai pada `38ac789`.
+> **Cakupan dokumen:** Arsip desain awal. Penanganan cache dan refresh pada Beranda telah diperbarui dalam `816fe96`. Status terbaru dan verifikasi yang tertunda dicatat dalam [STATUS.md](../../STATUS.md), diperbarui `2026-12-15`.
 > **Target:** Tahap 1 (`mobile/` : inline Monthly Report Card di `HomeScreen` + kalkulator agregasi di `utils/`)
 > **Pendekatan dipilih:** Opsi A (Kartu Report Ringkas langsung di Beranda)
 

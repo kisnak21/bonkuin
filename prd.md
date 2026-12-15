@@ -16,20 +16,26 @@
 * **In scope:** Login berbasis Bearer token, catat pengeluaran dengan pilihan tanggal, edit pengeluaran, riwayat transaksi bulanan, hapus transaksi dengan gestur geser dan opsi urungkan, kalkulator *split bill* proporsional, simpan porsi pribadi dengan pilihan kategori, riwayat split bill, serta salin dan bagikan ringkasan per orang.
 * **Out of scope:** Multi-mata uang, OCR struk otomatis, sinkronisasi rekening bank, upload foto struk, *dark/light theme switcher*, halaman web dashboard.
 
+### Status Implementasi per 15 Desember 2026
+
+MVP dan empat kelompok perbaikan sudah diimplementasikan sampai commit `da741d9`, meliputi idempotensi, tanggal/edit/urungkan hapus, cache/draft, serta riwayat/berbagi/kategori split bill. Penerapan skema idempotensi, deploy backend terbaru, dan build mobile baru belum dikonfirmasi.
+
+Pekerjaan sesi, rilis, dan UX yang belum selesai dicatat dalam [STATUS.md](./docs/STATUS.md). Perubahan terakhir cache/draft serta perbaikan riwayat belum diuji ulang karena pengguna menghentikan pengujian. Catatan verifikasi MVP tidak berlaku otomatis untuk implementasi terbaru.
+
 ## 2. Arsitektur & Konfigurasi Teknis
 
 * **Mobile (`mobile/` — Flutter):**
   * Material 3 dimatikan untuk komponen default yang kaku; bangun widget kustom sendiri.
-  * State management: pilih satu secara konsisten (`riverpod` atau `flutter_bloc`; jangan dicampur).
+  * State management menggunakan `flutter_bloc` secara konsisten.
   * Animasi: prioritaskan animasi implisit bawaan (`AnimatedSwitcher`, `AnimatedContainer`, `TweenAnimationBuilder`) dan `AnimationController` ringan untuk gestur/transisi utama tanpa menambah package animasi berat.
   * Nominal uang: selalu `int` (Rupiah penuh, tanpa `double`).
 * **Backend (`backend/` — Next.js App Router + Drizzle + Neon di Vercel):**
   * API-only menggunakan Route Handlers di `src/app/api/**/route.ts` tanpa halaman UI web.
-  * Koneksi Neon menggunakan `@neondatabase/serverless` dan `drizzle-orm/neon-serverless` (driver WebSocket `Pool`) agar transaksi interaktif `db.transaction(...)` berjalan penuh.
+  * Query satu kali menggunakan `@neondatabase/serverless` dan `drizzle-orm/neon-http`. Transaksi interaktif menggunakan `drizzle-orm/neon-serverless` dengan WebSocket `Pool` agar `db.transaction(...)` berjalan penuh.
   * Pisahkan dua environment variable di `.env` dan Vercel: `DATABASE_URL` (*pooled* `-pooler`, `sslmode=require`) untuk runtime API, dan `DATABASE_URL_UNPOOLED` (*direct* tanpa `-pooler`) untuk `drizzle-kit push` / migrasi.
   * Autentikasi untuk klien Flutter memakai Bearer token opaque: token acak 32 byte dikirim ke klien, sedangkan database (`api_tokens`) hanya menyimpan hash SHA-256-nya (`token_hash`). Password di-hash menggunakan `crypto.scrypt` (Node built-in) dengan salt per user dan dibandingkan memakai `crypto.timingSafeEqual`.
   * Nominal uang disimpan sebagai `bigint({ mode: 'number' })` di skema Drizzle (`BIGINT` di PostgreSQL).
-  * Validasi request memakai `zod`. Semua endpoint selain `POST /api/login` wajib memverifikasi header `Authorization: Bearer <token>`.
+  * Validasi request memakai `zod`. Semua endpoint selain `POST /api/login` dan `GET /api/health` wajib memverifikasi header `Authorization: Bearer <token>`.
 
 ## 3. Arah Desain UI & Motion
 
@@ -121,7 +127,23 @@
   * `participantsJson` -> `participants_json` (`jsonb`, array string nama peserta)
   * `createdAt` -> `created_at` (`timestamp`, defaultNow)
 
+* `idempotency_requests`:
+  * Primary key gabungan `user_id`, `operation`, dan `key`, sehingga identitas request dipisahkan menurut pengguna dan operasi.
+  * `userId` -> `user_id` (`bigint`, FK -> `users.id`, `onDelete: 'cascade'`)
+  * `operation` dan `key` (`text`, not null)
+  * `requestHash` -> `request_hash` (`text`, not null)
+  * `responseBody` -> `response_body` (`jsonb`, respons simpan yang dikonfirmasi)
+  * `createdAt` -> `created_at` (`timestamp`, defaultNow)
+  * Penambahan pada database MVP tersedia dalam [001_idempotency_requests.sql](./backend/sql/001_idempotency_requests.sql). Penerapan produksi belum dikonfirmasi.
+
 ## 6. Kontrak REST API (`backend/src/app/api/**`)
+
+Endpoint berikut sudah diimplementasikan di repository. Status deploy dan verifikasinya mengikuti [STATUS.md](./docs/STATUS.md).
+
+`POST /api/expenses` dan `POST /api/split-bills` mendukung header opsional `Idempotency-Key` berupa `1..128` karakter `A-Z`, `a-z`, angka, titik, garis bawah, titik dua, atau tanda hubung. Key yang sama dengan payload tervalidasi yang sama mengembalikan respons simpan terdahulu dengan status `201`. Payload berbeda menerima `409 IDEMPOTENCY_CONFLICT`, sedangkan key tidak valid menerima `400 INVALID_IDEMPOTENCY_KEY`. Klien lama tanpa header tetap didukung.
+
+* `GET /api/health`
+  * Endpoint publik untuk status layanan dan koneksi database.
 
 * `POST /api/login` (`src/app/api/login/route.ts`)
   * Request: `{ "email": "...", "password": "..." }`

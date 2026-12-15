@@ -1,6 +1,7 @@
 # Bonkuin Stage 2 Backend Scaffolding Design Specification
 
-> **Status:** Approved
+> **Status:** Scaffolding selesai pada `8448d6c`, implementasi API MVP selesai pada `bc55563`. Deploy MVP sudah tercatat.
+> **Cakupan dokumen:** Arsip desain scaffolding. Stub route telah diganti implementasi penuh. Skema tambahan, endpoint terbaru, dan penerapan yang belum dikonfirmasi dicatat dalam [STATUS.md](../../STATUS.md), diperbarui `2026-12-15`.
 > **Target:** `backend/` (Next.js App Router API-only + Drizzle ORM + Neon PostgreSQL)
 > **Sumber utama:** [prd.md](../../../prd.md)
 > **Pendekatan dipilih:** Opsi A (Modular Service Boundary + Skema Drizzle & Stub Route)
