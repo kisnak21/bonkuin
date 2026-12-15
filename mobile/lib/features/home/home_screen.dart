@@ -43,7 +43,7 @@ class HomeScreen extends StatelessWidget {
       expense: expense,
     );
     if (created != null && !bloc.isClosed) {
-      bloc.add(HomeExpenseAdded(created));
+      bloc.add(HomeExpenseAdded(created, previousExpense: expense));
     }
   }
 
@@ -53,6 +53,7 @@ class HomeScreen extends StatelessWidget {
     final didSaveExpense = await SplitBillScreen.push(
       context,
       repository: splitRepo,
+      userDataStorage: bloc.userDataStorage,
     );
     if (didSaveExpense) {
       bloc.add(
@@ -73,7 +74,10 @@ class HomeScreen extends StatelessWidget {
   Future<void> _refreshHome(BuildContext context) async {
     final bloc = context.read<HomeBloc>();
     final nextSettled = bloc.stream.firstWhere(
-      (s) => s.status != HomeStatus.loading && s.status != HomeStatus.initial,
+      (s) =>
+          !s.isRefreshing &&
+          s.status != HomeStatus.loading &&
+          s.status != HomeStatus.initial,
     );
     bloc.add(const HomeRefreshed());
     try {

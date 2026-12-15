@@ -24,6 +24,8 @@ class SplitBillState extends Equatable {
     this.didSaveAnyExpense = false,
     this.savedConfirmation,
     this.errorMessage,
+    this.isRestoring = false,
+    this.draftErrorMessage,
   });
 
   final String title;
@@ -39,6 +41,8 @@ class SplitBillState extends Equatable {
   final bool didSaveAnyExpense;
   final String? savedConfirmation;
   final String? errorMessage;
+  final bool isRestoring;
+  final String? draftErrorMessage;
 
   int get myShareTotal {
     final share = result.perPerson.cast<SplitPersonShare?>().firstWhere(
@@ -49,7 +53,7 @@ class SplitBillState extends Equatable {
   }
 
   bool get canSubmit {
-    if (isSubmitting || hasSavedCurrentDraft) return false;
+    if (isRestoring || isSubmitting || hasSavedCurrentDraft) return false;
     if (!result.isComplete || result.itemsSubtotal <= 0) return false;
     if (saveMyShare && myShareTotal <= 0) return false;
     return true;
@@ -83,6 +87,9 @@ class SplitBillState extends Equatable {
     bool clearSavedConfirmation = false,
     String? errorMessage,
     bool clearErrorMessage = false,
+    bool? isRestoring,
+    String? draftErrorMessage,
+    bool clearDraftErrorMessage = false,
   }) {
     return SplitBillState(
       title: title ?? this.title,
@@ -102,6 +109,10 @@ class SplitBillState extends Equatable {
       errorMessage: clearErrorMessage
           ? null
           : (errorMessage ?? this.errorMessage),
+      isRestoring: isRestoring ?? this.isRestoring,
+      draftErrorMessage: clearDraftErrorMessage
+          ? null
+          : draftErrorMessage ?? this.draftErrorMessage,
     );
   }
 
@@ -120,5 +131,7 @@ class SplitBillState extends Equatable {
     didSaveAnyExpense,
     savedConfirmation,
     errorMessage,
+    isRestoring,
+    draftErrorMessage,
   ];
 }

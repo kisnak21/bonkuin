@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:bonkuin/data/models/expense_model.dart';
+import 'package:bonkuin/data/models/cached_expense_month.dart';
 import 'package:bonkuin/data/repositories/expense_repository.dart';
+import 'package:bonkuin/data/storage/expense_cache.dart';
+import 'package:bonkuin/data/storage/user_data_storage.dart';
 import 'package:bonkuin/features/home/bloc/home_event.dart';
 import 'package:bonkuin/features/home/bloc/home_state.dart';
 import 'package:bonkuin/utils/rupiah_formatter.dart';
@@ -12,7 +15,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     required this.expenseRepository,
     String? initialMonth,
     this.undoDuration = const Duration(seconds: 5),
-  }) : super(
+    this.userDataStorage,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       _cache = ExpenseCache(storage: userDataStorage),
+       super(
          HomeState(
            selectedMonth:
                initialMonth ?? RupiahFormatter.formatYearMonth(DateTime.now()),
@@ -30,6 +37,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   final ExpenseRepository expenseRepository;
   final Duration undoDuration;
+  final UserDataStorage? userDataStorage;
+  final DateTime Function() _clock;
+  final ExpenseCache _cache;
   final Set<int> _hiddenExpenseIds = {};
   final Map<
     int,
@@ -37,6 +47,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   >
   _pendingDeletions = {};
   int _loadToken = 0;
+  int _mutationRevision = 0;
 
   List<ExpenseModel> get _undoableExpenses => List.unmodifiable(
     _pendingDeletions.values
@@ -55,6 +66,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   @override
   Future<void> close() async {
     await flushPendingDeletions();
+    await _cache.flush();
     await super.close();
   }
 
@@ -149,8 +161,20 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     HomeExpenseAdded event,
     Emitter<HomeState> emit,
   ) async {
+    _mutationRevision++;
+    final previous = event.previousExpense;
+    if (previous != null &&
+        RupiahFormatter.formatYearMonth(previous.spentAt) !=
+            RupiahFormatter.formatYearMonth(event.expense.spentAt)) {
+      await _cache.remove(previous, _clock());
+    }
+    await _cache.upsert(event.expense, _clock());
+    if (emit.isDone) return;
     final expenseMonth = RupiahFormatter.formatYearMonth(event.expense.spentAt);
-    if (expenseMonth != state.selectedMonth) {
+    if (expenseMonth != state.selectedMonth ||
+        state.status == HomeStatus.initial ||
+        state.status == HomeStatus.loading ||
+        state.status == HomeStatus.error) {
       await _loadMonth(expenseMonth, emit);
       return;
     }
@@ -193,6 +217,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     try {
       await expenseRepository.deleteExpense(event.expense.id);
+      _mutationRevision++;
+      await _cache.remove(event.expense, _clock());
     } catch (error) {
       _hiddenExpenseIds.remove(event.expense.id);
       if (targetMonth != state.selectedMonth) {
@@ -227,37 +253,87 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   Future<void> _loadMonth(String yearMonth, Emitter<HomeState> emit) async {
     final token = ++_loadToken;
+    final revision = _mutationRevision;
+    final hasCurrent =
+        state.selectedMonth == yearMonth &&
+        (state.status == HomeStatus.loaded || state.status == HomeStatus.empty);
     emit(
       state.copyWith(
         selectedMonth: yearMonth,
-        status: HomeStatus.loading,
+        status: hasCurrent ? state.status : HomeStatus.loading,
+        expenses: hasCurrent ? state.expenses : const [],
+        monthTotal: hasCurrent ? state.monthTotal : 0,
+        isRefreshing: hasCurrent,
+        isStale: hasCurrent && state.isStale,
+        clearLastUpdatedAt: !hasCurrent,
         clearErrorMessage: true,
         clearActionError: true,
         clearLastFailedDelete: true,
       ),
     );
+    if (!hasCurrent) {
+      final cached = await _cache.read(yearMonth);
+      if (token != _loadToken || emit.isDone) return;
+      if (cached != null) {
+        final visible = _sorted(
+          cached.expenses
+              .where((item) => !_hiddenExpenseIds.contains(item.id))
+              .toList(),
+        );
+        emit(
+          state.copyWith(
+            status: visible.isEmpty ? HomeStatus.empty : HomeStatus.loaded,
+            expenses: visible,
+            monthTotal: _sum(visible),
+            isStale: true,
+            isRefreshing: true,
+            lastUpdatedAt: cached.updatedAt,
+          ),
+        );
+      }
+    }
     try {
       final fetched = await expenseRepository.fetchByMonth(yearMonth);
       final items = _sorted(
         fetched.where((item) => !_hiddenExpenseIds.contains(item.id)).toList(),
       );
-      if (token != _loadToken) return;
+      if (token != _loadToken || emit.isDone) return;
+      if (revision != _mutationRevision) {
+        await _loadMonth(yearMonth, emit);
+        return;
+      }
+      final updatedAt = _clock();
+      unawaited(
+        _cache.save(
+          yearMonth,
+          CachedExpenseMonth(
+            expenses: List.unmodifiable(fetched),
+            updatedAt: updatedAt,
+          ),
+        ),
+      );
       emit(
         state.copyWith(
           selectedMonth: yearMonth,
           status: items.isEmpty ? HomeStatus.empty : HomeStatus.loaded,
           expenses: items,
           monthTotal: _sum(items),
+          isRefreshing: false,
+          isStale: false,
+          lastUpdatedAt: updatedAt,
+          clearErrorMessage: true,
         ),
       );
     } catch (error) {
-      if (token != _loadToken) return;
+      if (token != _loadToken || emit.isDone) return;
+      final hasSnapshot =
+          state.status == HomeStatus.loaded || state.status == HomeStatus.empty;
       emit(
         state.copyWith(
           selectedMonth: yearMonth,
-          status: HomeStatus.error,
-          expenses: const [],
-          monthTotal: 0,
+          status: hasSnapshot ? state.status : HomeStatus.error,
+          isRefreshing: false,
+          isStale: hasSnapshot,
           errorMessage: error.toString(),
         ),
       );

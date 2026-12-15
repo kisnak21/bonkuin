@@ -1,5 +1,6 @@
 import 'package:bonkuin/app/transitions.dart';
 import 'package:bonkuin/data/repositories/split_bill_repository.dart';
+import 'package:bonkuin/data/storage/user_data_storage.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_bloc.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_event.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_state.dart';
@@ -15,11 +16,15 @@ class SplitBillScreen extends StatefulWidget {
   static Future<bool> push(
     BuildContext context, {
     required SplitBillRepository repository,
+    UserDataStorage? userDataStorage,
   }) async {
     final result = await Navigator.of(context).push<bool>(
       BonkuinTransitions.slideUp(
         BlocProvider(
-          create: (_) => SplitBillBloc(splitBillRepository: repository),
+          create: (_) => SplitBillBloc(
+            splitBillRepository: repository,
+            userDataStorage: userDataStorage,
+          ),
           child: const SplitBillScreen(),
         ),
       ),
@@ -37,6 +42,20 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
   final _deliveryController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _restoreControllers(context.read<SplitBillBloc>().state);
+  }
+
+  void _restoreControllers(SplitBillState state) {
+    _titleController.text = state.title;
+    _taxController.text = state.taxPercent == 0 ? '' : '${state.taxPercent}';
+    _deliveryController.text = state.deliveryFee == 0
+        ? ''
+        : '${state.deliveryFee}';
+  }
+
+  @override
   void dispose() {
     _titleController.dispose();
     _taxController.dispose();
@@ -46,7 +65,10 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<SplitBillBloc, SplitBillState>(
+    return BlocConsumer<SplitBillBloc, SplitBillState>(
+      listenWhen: (previous, current) =>
+          previous.isRestoring && !current.isRestoring,
+      listener: (_, state) => _restoreControllers(state),
       builder: (context, state) {
         final bloc = context.read<SplitBillBloc>();
         return PopScope(
@@ -66,12 +88,14 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                         Navigator.of(context).pop(state.didSaveAnyExpense),
                   ),
                   Expanded(
-                    child: SplitBillFormBody(
-                      state: state,
-                      titleController: _titleController,
-                      taxController: _taxController,
-                      deliveryController: _deliveryController,
-                    ),
+                    child: state.isRestoring
+                        ? const Center(child: Text('Memuat draft...'))
+                        : SplitBillFormBody(
+                            state: state,
+                            titleController: _titleController,
+                            taxController: _taxController,
+                            deliveryController: _deliveryController,
+                          ),
                   ),
                   SplitBillBottomBar(
                     myName: state.myName,

@@ -304,7 +304,7 @@ void main() {
     );
   });
 
-  testWidgets('renders tied highlight and hides report card on error and empty states', (
+  testWidgets('renders tied highlight, hides empty reports and retains cached reports on refresh failure', (
     WidgetTester tester,
   ) async {
     final now = DateTime.now();
@@ -346,12 +346,13 @@ void main() {
     expect(find.text('Belum ada catatan di bulan ini'), findsOneWidget);
     expect(find.text('report keluar'), findsNothing);
 
-    // Error state also hides report card.
+    // Failed refresh keeps the cached report for this month visible.
     repo.simulateFetchFailureOnce = true;
     await tester.tap(find.bySemanticsLabel('Bulan berikutnya'));
     await tester.pumpAndSettle();
-    expect(find.text('Muat Ulang'), findsOneWidget);
-    expect(find.text('report keluar'), findsNothing);
+    expect(find.text('Coba Lagi'), findsOneWidget);
+    expect(find.text('report keluar'), findsOneWidget);
+    expect(find.text('Pembaruan gagal. Menampilkan data terakhir.'), findsOneWidget);
   });
 
   testWidgets('MonthlyReportCard holds at 360x640 with 1.3x text scale and large Rupiah figures', (

@@ -11,6 +11,7 @@ import 'package:bonkuin/data/repositories/remote/remote_expense_repository.dart'
 import 'package:bonkuin/data/repositories/remote/remote_split_bill_repository.dart';
 import 'package:bonkuin/data/repositories/split_bill_repository.dart';
 import 'package:bonkuin/data/storage/session_storage.dart';
+import 'package:bonkuin/data/storage/user_data_storage.dart';
 import 'package:bonkuin/features/auth/bloc/auth_bloc.dart';
 import 'package:bonkuin/features/auth/bloc/auth_event.dart';
 import 'package:bonkuin/features/auth/bloc/auth_state.dart';
@@ -34,6 +35,7 @@ class BonkuinApp extends StatefulWidget {
     this.httpClient,
     this.sessionStorage,
     this.apiBaseUrl = ApiConfig.baseUrl,
+    this.userDataStorageFactory,
   });
 
   final Widget? home;
@@ -43,6 +45,7 @@ class BonkuinApp extends StatefulWidget {
   final http.Client? httpClient;
   final SessionStorage? sessionStorage;
   final String apiBaseUrl;
+  final UserDataStorage Function(int userId)? userDataStorageFactory;
 
   @override
   State<BonkuinApp> createState() => _BonkuinAppState();
@@ -83,8 +86,7 @@ class _BonkuinAppState extends State<BonkuinApp> {
         widget.authRepository ??
         RemoteAuthRepository(apiClient: client!, sessionStorage: storage);
     _expenseRepo =
-        widget.expenseRepository ??
-        RemoteExpenseRepository(apiClient: client!);
+        widget.expenseRepository ?? RemoteExpenseRepository(apiClient: client!);
     _splitRepo =
         widget.splitBillRepository ??
         (widget.expenseRepository is FakeExpenseRepository
@@ -127,7 +129,12 @@ class _BonkuinAppState extends State<BonkuinApp> {
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
-          home: widget.home ?? const _AuthGate(),
+          home:
+              widget.home ??
+              _AuthGate(
+                apiBaseUrl: widget.apiBaseUrl,
+                userDataStorageFactory: widget.userDataStorageFactory,
+              ),
         ),
       ),
     );
@@ -135,7 +142,9 @@ class _BonkuinAppState extends State<BonkuinApp> {
 }
 
 class _AuthGate extends StatelessWidget {
-  const _AuthGate();
+  const _AuthGate({required this.apiBaseUrl, this.userDataStorageFactory});
+  final String apiBaseUrl;
+  final UserDataStorage Function(int userId)? userDataStorageFactory;
 
   @override
   Widget build(BuildContext context) {
@@ -149,9 +158,16 @@ class _AuthGate extends StatelessWidget {
         if (state is AuthAuthenticated) {
           final expenseRepo = context.read<ExpenseRepository>();
           return BlocProvider(
-            create: (_) =>
-                HomeBloc(expenseRepository: expenseRepo)
-                  ..add(const HomeStarted()),
+            key: ValueKey('$apiBaseUrl:${state.user.id}'),
+            create: (_) => HomeBloc(
+              expenseRepository: expenseRepo,
+              userDataStorage:
+                  userDataStorageFactory?.call(state.user.id) ??
+                  UserDataStorage(
+                    userId: state.user.id,
+                    apiBaseUrl: apiBaseUrl,
+                  ),
+            )..add(const HomeStarted()),
             child: HomeScreen(expenseRepository: expenseRepo),
           );
         }

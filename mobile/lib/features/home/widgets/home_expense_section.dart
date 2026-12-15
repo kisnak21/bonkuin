@@ -3,6 +3,7 @@ import 'package:bonkuin/features/home/bloc/home_state.dart';
 import 'package:bonkuin/features/home/widgets/expense_group_list.dart';
 import 'package:bonkuin/features/home/widgets/home_feedback_states.dart';
 import 'package:bonkuin/features/home/widgets/monthly_report_card.dart';
+import 'package:bonkuin/features/home/widgets/home_sync_status.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:bonkuin/utils/monthly_report.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +26,7 @@ class HomeExpenseSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return switch (state.status) {
+    final content = switch (state.status) {
       HomeStatus.initial || HomeStatus.loading => const HomeLoadingCard(),
       HomeStatus.empty => HomeEmptyCard(onTapAdd: onAdd),
       HomeStatus.error => HomeErrorCard(
@@ -47,5 +48,15 @@ class HomeExpenseSection extends StatelessWidget {
         ],
       ),
     };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (state.isStale || state.isRefreshing) ...[
+          HomeSyncStatus(state: state, onRetry: onRetry),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+        content,
+      ],
+    );
   }
 }

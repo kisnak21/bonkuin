@@ -7,6 +7,17 @@ sealed class SplitBillEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+final class SplitBillStarted extends SplitBillEvent {
+  const SplitBillStarted();
+}
+
+final class SplitBillDraftPersistenceChanged extends SplitBillEvent {
+  const SplitBillDraftPersistenceChanged(this.failed);
+  final bool failed;
+  @override
+  List<Object?> get props => [failed];
+}
+
 final class SplitBillTitleChanged extends SplitBillEvent {
   const SplitBillTitleChanged(this.title);
   final String title;

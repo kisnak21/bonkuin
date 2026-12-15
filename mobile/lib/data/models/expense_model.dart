@@ -80,6 +80,17 @@ class ExpenseModel extends Equatable {
     };
   }
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    ...createPayload(
+      amount: amount,
+      category: category,
+      note: note,
+      spentAt: spentAt,
+    ),
+    'source': source.apiValue,
+  };
+
   @override
   List<Object?> get props => [id, amount, category, note, spentAt, source];
 }

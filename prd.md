@@ -58,6 +58,7 @@
    * Dua tombol aksi cepat dengan lebar asimetris: `+ Catat` (lebih lebar, aksen `#38BDF8`) dan `Split Bill` (sekunder, border `#E2E8F0`).
    * Daftar transaksi terbaru yang dikelompokkan per tanggal (`spent_at`); ketuk transaksi untuk mengedit nominal, kategori, catatan, atau tanggal.
    * Geser kiri menyembunyikan transaksi dan memberi waktu 5 detik untuk `Urungkan` sebelum request hapus dikirim. Transaksi dikembalikan jika request gagal. Penghapusan tertunda diselesaikan saat aplikasi masuk latar belakang atau sebelum logout.
+   * Cache bulanan tersimpan terenkripsi dan dipisahkan per akun serta lingkungan API. Saat pembaruan gagal, Beranda mempertahankan catatan dan total terakhir untuk bulan yang dipilih, menampilkan waktu pembaruan terakhir, dan menyediakan `Coba Lagi`.
 3. **`AddExpenseSheet`**
    * Bottom sheet interaktif dengan input nominal besar menggunakan keypad angka kustom.
    * Chip kategori horizontal: `Makan`, `Ngopi`, `Transport`, `Lainnya`.
@@ -71,6 +72,8 @@
      * Pajak dan ongkir dibagi proporsional sesuai rasio subtotal tiap orang terhadap total subtotal item.
      * Selisih pembulatan Rupiah (jika ada `1–2 Rp`) dialokasikan deterministik ke peserta dengan porsi terbesar (atau peserta pertama jika seri) sehingga jumlah total seluruh peserta **selalu sama persis** dengan grand total tagihan.
    * Tombol `Simpan Porsiku` mengirim payload ke backend dan otomatis mencatat porsi pengguna sebagai transaksi `expenses` dengan `source = 'split_bill'`.
+   * Draft tersimpan otomatis di perangkat dan dimuat kembali saat layar atau aplikasi dibuka ulang. Judul, peserta, item, pajak, ongkir, serta pilihan porsi pribadi dipertahankan. ID retry dan tanggal percobaan pertama ikut tersimpan agar melanjutkan request yang sempat timeout tetap memakai identitas yang sama.
+   * Draft yang sudah dikonfirmasi tersimpan di server dibersihkan. Perubahan yang lebih baru tetap dipertahankan bila respons request sebelumnya datang terlambat.
 
 ## 5. Skema Database (PostgreSQL / Neon via Drizzle ORM)
 

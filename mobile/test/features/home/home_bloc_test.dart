@@ -72,7 +72,7 @@ void main() {
             ),
           ],
         );
-        return HomeBloc(expenseRepository: repo, initialMonth: '2026-12');
+        return HomeBloc(expenseRepository: repo, initialMonth: '2026-12', clock: () => dec13);
       },
       act: (bloc) => bloc.add(const HomeStarted()),
       expect: () => [
@@ -81,6 +81,7 @@ void main() {
           selectedMonth: '2026-12',
           status: HomeStatus.loaded,
           monthTotal: 70000,
+          lastUpdatedAt: dec13,
           expenses: [
             ExpenseModel(
               id: 1,
@@ -104,6 +105,7 @@ void main() {
     blocTest<HomeBloc, HomeState>(
       'emits empty status when month has no expenses',
       build: () => HomeBloc(
+        clock: () => dec13,
         expenseRepository: FakeExpenseRepository(
           delay: Duration.zero,
           initialExpenses: const [],
@@ -113,11 +115,12 @@ void main() {
       act: (bloc) => bloc.add(const HomeStarted()),
       expect: () => [
         const HomeState(selectedMonth: '2026-12', status: HomeStatus.loading),
-        const HomeState(
+        HomeState(
           selectedMonth: '2026-12',
           status: HomeStatus.empty,
           monthTotal: 0,
           expenses: [],
+          lastUpdatedAt: dec13,
         ),
       ],
     );
@@ -214,7 +217,7 @@ void main() {
             ),
           ],
         );
-        return HomeBloc(expenseRepository: repo, initialMonth: '2026-11');
+        return HomeBloc(expenseRepository: repo, initialMonth: '2026-11', clock: () => dec13);
       },
       seed: () => const HomeState(
         selectedMonth: '2026-11',
@@ -237,6 +240,7 @@ void main() {
           selectedMonth: '2026-12',
           status: HomeStatus.loaded,
           monthTotal: 30000,
+          lastUpdatedAt: dec13,
           expenses: [
             ExpenseModel(
               id: 10,

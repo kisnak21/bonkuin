@@ -10,6 +10,7 @@ import 'package:bonkuin/features/auth/bloc/auth_event.dart';
 import 'package:bonkuin/features/auth/bloc/auth_state.dart';
 import 'package:bonkuin/features/home/widgets/home_feedback_states.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,7 @@ class _InMemorySessionStorage implements SessionStorage {
 }
 
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   test('AuthBloc emits AuthUnauthenticated expiry message on AuthSessionExpired', () async {
     final fakeRepo = FakeAuthRepository(
       delay: Duration.zero,

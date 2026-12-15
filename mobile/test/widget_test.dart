@@ -5,9 +5,11 @@ import 'package:bonkuin/data/repositories/fake/fake_split_bill_repository.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:bonkuin/widgets/sketch_pressable.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   testWidgets('BonkuinApp builds with Material 3 disabled and PRD tokens', (
     WidgetTester tester,
   ) async {
@@ -154,7 +156,10 @@ void main() {
       // HomeScreen monthly total = 25.000 + 15.000 = 40.000 (header + today's group)
       expect(find.text('Rp 40.000'), findsNWidgets(2));
       expect(find.text('report keluar'), findsOneWidget);
-      expect(find.text('Paling banyak di Ngopi · Rp 25.000 (63%)'), findsOneWidget);
+      expect(
+        find.text('Paling banyak di Ngopi · Rp 25.000 (63%)'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

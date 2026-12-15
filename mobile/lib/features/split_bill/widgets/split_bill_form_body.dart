@@ -7,6 +7,7 @@ import 'package:bonkuin/features/split_bill/widgets/share_summary_card.dart';
 import 'package:bonkuin/features/split_bill/widgets/split_bill_items_section.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:bonkuin/widgets/sketch_text_field.dart';
+import 'package:bonkuin/widgets/sketch_error_banner.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,6 +36,10 @@ class SplitBillFormBody extends StatelessWidget {
         AppSpacing.xl,
       ),
       children: [
+        if (state.draftErrorMessage != null) ...[
+          SketchErrorBanner(message: state.draftErrorMessage!),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         SketchTextField(
           label: 'Judul tagihan (opsional)',
           controller: titleController,
@@ -56,9 +61,8 @@ class SplitBillFormBody extends StatelessWidget {
           participants: state.participants,
           unassignedItemIds: state.result.unassignedItemIds,
           onAddItem: () => bloc.add(const SplitBillItemAdded()),
-          onUpdateItem: (id, {name, price}) => bloc.add(
-            SplitBillItemUpdated(id: id, name: name, price: price),
-          ),
+          onUpdateItem: (id, {name, price}) =>
+              bloc.add(SplitBillItemUpdated(id: id, name: name, price: price)),
           onToggleParticipant: (itemId, person) => bloc.add(
             SplitBillItemParticipantToggled(
               itemId: itemId,

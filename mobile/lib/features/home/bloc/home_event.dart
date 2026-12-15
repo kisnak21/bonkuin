@@ -31,12 +31,13 @@ final class HomeRefreshed extends HomeEvent {
 }
 
 final class HomeExpenseAdded extends HomeEvent {
-  const HomeExpenseAdded(this.expense);
+  const HomeExpenseAdded(this.expense, {this.previousExpense});
 
   final ExpenseModel expense;
+  final ExpenseModel? previousExpense;
 
   @override
-  List<Object?> get props => [expense];
+  List<Object?> get props => [expense, previousExpense];
 }
 
 final class HomeExpenseDeleted extends HomeEvent {

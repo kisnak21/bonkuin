@@ -5,6 +5,7 @@ import 'package:bonkuin/data/repositories/fake/fake_auth_repository.dart';
 import 'package:bonkuin/data/repositories/fake/fake_expense_repository.dart';
 import 'package:bonkuin/features/expense/add_expense_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<FakeExpenseRepository> openHome(WidgetTester tester) async {
@@ -40,6 +41,7 @@ Future<FakeExpenseRepository> openHome(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   testWidgets(
     'tapping a transaction edits the same record and preserves its source',
     (tester) async {

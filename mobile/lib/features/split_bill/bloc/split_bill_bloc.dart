@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:bonkuin/data/models/split_bill_model.dart';
+import 'package:bonkuin/data/models/split_bill_draft.dart';
 import 'package:bonkuin/data/network/idempotency_key.dart';
 import 'package:bonkuin/data/repositories/split_bill_repository.dart';
+import 'package:bonkuin/data/storage/user_data_storage.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_event.dart';
 import 'package:bonkuin/features/split_bill/bloc/split_bill_state.dart';
 import 'package:bonkuin/utils/rupiah_formatter.dart';
@@ -8,9 +12,14 @@ import 'package:bonkuin/utils/split_calculator.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
-  SplitBillBloc({required this.splitBillRepository, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now,
-      super(_initialState()) {
+  SplitBillBloc({
+    required this.splitBillRepository,
+    this.userDataStorage,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       super(_initialState().copyWith(isRestoring: userDataStorage != null)) {
+    on<SplitBillStarted>(_onStarted);
+    on<SplitBillDraftPersistenceChanged>(_onPersistenceChanged);
     on<SplitBillTitleChanged>(_onTitleChanged);
     on<SplitBillParticipantAdded>(_onParticipantAdded);
     on<SplitBillParticipantRemoved>(_onParticipantRemoved);
@@ -23,14 +32,141 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
     on<SplitBillDeliveryChanged>(_onDeliveryChanged);
     on<SplitBillSaveMyShareToggled>(_onSaveMyShareToggled);
     on<SplitBillSubmitted>(_onSubmitted);
+    if (userDataStorage != null) add(const SplitBillStarted());
   }
 
   final SplitBillRepository splitBillRepository;
+  final UserDataStorage? userDataStorage;
   final DateTime Function() _clock;
   SaveSplitBillInput? _pendingInput;
   String? _pendingKey;
   DateTime? _pendingSpentAt;
   int _nextItemCounter = 2;
+  bool _closing = false;
+
+  @override
+  Future<void> close() async {
+    _closing = true;
+    await super.close();
+    await userDataStorage?.flush();
+  }
+
+  Future<void> _onStarted(
+    SplitBillStarted event,
+    Emitter<SplitBillState> emit,
+  ) async {
+    try {
+      final json = await userDataStorage?.read('split_bill_draft');
+      if (emit.isDone) return;
+      if (json == null) {
+        emit(state.copyWith(isRestoring: false));
+        return;
+      }
+      final draft = SplitBillDraft.fromJson(json);
+      final input = draft.input;
+      _pendingInput = draft.pendingInput;
+      _pendingKey = draft.idempotencyKey;
+      _pendingSpentAt = draft.spentAt;
+      for (final item in input.items) {
+        final id = int.tryParse(item.id) ?? 0;
+        if (id >= _nextItemCounter) _nextItemCounter = id + 1;
+      }
+      emit(
+        state.copyWith(
+          isRestoring: false,
+          title: input.title,
+          items: input.items,
+          participants: draft.participants,
+          myName: input.myName,
+          taxPercent: input.taxPercent,
+          deliveryFee: input.deliveryFee,
+          saveMyShare: input.saveMyShare,
+          result: _recompute(
+            items: input.items,
+            participants: draft.participants,
+            taxPercent: input.taxPercent,
+            deliveryFee: input.deliveryFee,
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!emit.isDone) {
+        emit(
+          state.copyWith(
+            isRestoring: false,
+            draftErrorMessage:
+                'Draft sebelumnya belum bisa dimuat dari perangkat.',
+          ),
+        );
+      }
+    }
+  }
+
+  SplitBillDraft _draft() => SplitBillDraft(
+    input: SaveSplitBillInput(
+      title: state.title,
+      taxPercent: state.taxPercent,
+      deliveryFee: state.deliveryFee,
+      myName: state.myName,
+      saveMyShare: state.saveMyShare,
+      items: state.items,
+    ),
+    participants: state.participants,
+    pendingInput: _pendingInput,
+    idempotencyKey: _pendingKey,
+    spentAt: _pendingSpentAt,
+  );
+
+  void _reportPersistence(bool failed) {
+    if (!isClosed && !_closing) add(SplitBillDraftPersistenceChanged(failed));
+  }
+
+  void _onPersistenceChanged(
+    SplitBillDraftPersistenceChanged event,
+    Emitter<SplitBillState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        draftErrorMessage: event.failed
+            ? 'Draft belum tersimpan di perangkat.'
+            : null,
+        clearDraftErrorMessage: !event.failed,
+      ),
+    );
+  }
+
+  Future<void> _persistDraft() async {
+    if (userDataStorage == null) return;
+    final snapshot = _draft().toJson();
+    try {
+      await userDataStorage!.write('split_bill_draft', snapshot);
+      _reportPersistence(false);
+    } catch (_) {
+      _reportPersistence(true);
+    }
+  }
+
+  Future<void> _finishSavedDraft(
+    SaveSplitBillInput submitted,
+    String? key,
+  ) async {
+    if (userDataStorage == null) return;
+    try {
+      await userDataStorage!.update('split_bill_draft', (json) {
+        if (json == null) return null;
+        final draft = SplitBillDraft.fromJson(json);
+        if (draft.idempotencyKey != key) return json;
+        if (draft.submissionInput == submitted) return null;
+        return SplitBillDraft(
+          input: draft.input,
+          participants: draft.participants,
+        ).toJson();
+      });
+      _reportPersistence(false);
+    } catch (_) {
+      _reportPersistence(true);
+    }
+  }
 
   static SplitBillState _initialState() {
     const participants = ['Aku', 'Budi'];
@@ -76,6 +212,7 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
     int? deliveryFee,
     bool? saveMyShare,
   }) {
+    if (state.isRestoring) return;
     final nextParticipants = participants ?? state.participants;
     final nextItems = items ?? state.items;
     final nextTax = taxPercent ?? state.taxPercent;
@@ -101,6 +238,7 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
         clearErrorMessage: true,
       ),
     );
+    unawaited(_persistDraft());
   }
 
   void _onTitleChanged(
@@ -257,28 +395,39 @@ class SplitBillBloc extends Bloc<SplitBillEvent, SplitBillState> {
     }
     emit(state.copyWith(isSubmitting: true, clearErrorMessage: true));
     try {
+      final submittedKey = _pendingKey;
+      await _persistDraft();
       final response = await splitBillRepository.saveSplitBill(
         input,
-        idempotencyKey: _pendingKey,
+        idempotencyKey: submittedKey,
         spentAt: _pendingSpentAt,
       );
       _pendingInput = null;
+      _pendingKey = null;
+      _pendingSpentAt = null;
       final savedCurrentDraft = input == _submissionInput();
       final confirmation = response.savedExpense != null
           ? 'Porsi ${RupiahFormatter.format(response.savedExpense!.amount)} tercatat ke pengeluaran.'
           : 'Split bill tersimpan.';
-      emit(
-        state.copyWith(
-          isSubmitting: false,
-          hasSavedCurrentDraft: savedCurrentDraft,
-          didSaveAnyExpense:
-              state.didSaveAnyExpense || response.savedExpense != null,
-          savedConfirmation: savedCurrentDraft ? confirmation : null,
-          clearSavedConfirmation: !savedCurrentDraft,
-        ),
-      );
+      if (!emit.isDone) {
+        emit(
+          state.copyWith(
+            isSubmitting: false,
+            hasSavedCurrentDraft: savedCurrentDraft,
+            didSaveAnyExpense:
+                state.didSaveAnyExpense || response.savedExpense != null,
+            savedConfirmation: savedCurrentDraft ? confirmation : null,
+            clearSavedConfirmation: !savedCurrentDraft,
+          ),
+        );
+      }
+      await _finishSavedDraft(input, submittedKey);
     } catch (error) {
-      emit(state.copyWith(isSubmitting: false, errorMessage: error.toString()));
+      if (!emit.isDone) {
+        emit(
+          state.copyWith(isSubmitting: false, errorMessage: error.toString()),
+        );
+      }
     }
   }
 }
