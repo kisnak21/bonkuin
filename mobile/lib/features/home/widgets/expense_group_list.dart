@@ -11,10 +11,12 @@ class ExpenseGroupList extends StatelessWidget {
     super.key,
     required this.expenses,
     required this.onDeleteExpense,
+    required this.onEditExpense,
   });
 
   final List<ExpenseModel> expenses;
   final ValueChanged<ExpenseModel> onDeleteExpense;
+  final ValueChanged<ExpenseModel> onEditExpense;
 
   @override
   Widget build(BuildContext context) {
@@ -34,10 +36,13 @@ class ExpenseGroupList extends StatelessWidget {
                     ExpenseRow(
                       expense: group.items[i],
                       onDismissed: () => onDeleteExpense(group.items[i]),
+                      onTap: () => onEditExpense(group.items[i]),
                     ),
                     if (i < group.items.length - 1)
                       const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                        ),
                         child: ReceiptPerforationDivider(),
                       ),
                   ],

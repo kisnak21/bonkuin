@@ -4,11 +4,12 @@ import { PGlite } from "@electric-sql/pglite";
 import { generateDrizzleJson, generateMigration } from "drizzle-kit/api";
 import { drizzle } from "drizzle-orm/pglite";
 import { sql } from "drizzle-orm";
-import type { BonkuinTransactionClient } from "../src/db";
+import type { BonkuinHttpDb, BonkuinTransactionClient } from "../src/db";
 import * as schema from "../src/db/schema";
 import {
   handleCreateExpense,
-  type ExpensesStore,
+  handleUpdateExpense,
+  createDrizzleExpensesStore,
 } from "../src/lib/expenses-handler";
 import {
   handleCreateSplitBill,
@@ -32,18 +33,7 @@ function transaction<T>(work: (tx: BonkuinTransactionClient) => Promise<T>) {
   return db.transaction((tx) => work(tx as unknown as BonkuinTransactionClient));
 }
 
-const store: ExpensesStore = {
-  async listByMonth() {
-    return db.select().from(schema.expenses);
-  },
-  async createExpense(input) {
-    const [row] = await db.insert(schema.expenses).values(input).returning();
-    return row;
-  },
-  async deleteOwnedExpense() {
-    throw new Error("Unexpected delete");
-  },
-};
+const store = createDrizzleExpensesStore(db as unknown as BonkuinHttpDb);
 
 function request(path: string, body: unknown, key: string | null = "save-123") {
   const headers = new Headers({ "content-type": "application/json" });
@@ -91,6 +81,24 @@ beforeEach(async () => {
 afterAll(() => client.close());
 
 describe("idempotent API writes with PostgreSQL", () => {
+  it("edits only the owner's row and preserves omitted fields in PostgreSQL", async () => {
+    await handleCreateExpense(request("expenses", { ...expense, note: "Kopi sore" }), expenseDeps);
+    const patch = () => new Request("http://localhost/api/expenses/1", {
+      method: "PATCH", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ amount: 40000, spent_at: "2026-11-30" }),
+    });
+    const foreign = await handleUpdateExpense(patch(), { id: "1" }, {
+      store, authenticate: async () => ({ ...user, id: 2 }),
+    });
+    expect(foreign.status).toBe(404);
+    const updated = await handleUpdateExpense(patch(), { id: "1" }, expenseDeps);
+    expect(updated.status).toBe(200);
+    expect(await updated.json()).toMatchObject({
+      id: 1, amount: 40000, note: "Kopi sore", category: "Ngopi", spent_at: "2026-11-30", source: "manual",
+    });
+    expect(await db.select().from(schema.expenses)).toHaveLength(1);
+  });
+
   it("replays the original expense after a lost response", async () => {
     const first = await handleCreateExpense(
       request("expenses", expense), expenseDeps,

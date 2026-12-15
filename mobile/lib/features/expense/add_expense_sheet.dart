@@ -1,14 +1,8 @@
 import 'package:bonkuin/data/models/expense_model.dart';
 import 'package:bonkuin/data/repositories/expense_repository.dart';
 import 'package:bonkuin/features/expense/cubit/add_expense_cubit.dart';
-import 'package:bonkuin/features/expense/cubit/add_expense_state.dart';
-import 'package:bonkuin/features/expense/widgets/amount_display.dart';
-import 'package:bonkuin/features/expense/widgets/category_chips.dart';
-import 'package:bonkuin/features/expense/widgets/custom_keypad.dart';
+import 'package:bonkuin/features/expense/widgets/expense_form_fields.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
-import 'package:bonkuin/widgets/sketch_error_banner.dart';
-import 'package:bonkuin/widgets/sketch_primary_button.dart';
-import 'package:bonkuin/widgets/sketch_text_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,13 +12,17 @@ class AddExpenseSheet extends StatefulWidget {
   static Future<ExpenseModel?> show(
     BuildContext context, {
     required ExpenseRepository repository,
+    ExpenseModel? expense,
   }) {
     return showModalBottomSheet<ExpenseModel>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => BlocProvider(
-        create: (_) => AddExpenseCubit(expenseRepository: repository),
+        create: (_) => AddExpenseCubit(
+          expenseRepository: repository,
+          initialExpense: expense,
+        ),
         child: const AddExpenseSheet(),
       ),
     );
@@ -35,7 +33,9 @@ class AddExpenseSheet extends StatefulWidget {
 }
 
 class _AddExpenseSheetState extends State<AddExpenseSheet> {
-  final _noteController = TextEditingController();
+  late final _noteController = TextEditingController(
+    text: context.read<AddExpenseCubit>().state.note,
+  );
 
   @override
   void dispose() {
@@ -77,65 +77,9 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
               AppSpacing.xl,
               AppSpacing.xl,
             ),
-            child: BlocBuilder<AddExpenseCubit, AddExpenseState>(
-              builder: (context, state) {
-                final cubit = context.read<AddExpenseCubit>();
-                final canSave = state.amount > 0 && !state.isSubmitting;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.sketchOffsetMuted,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    AmountDisplay(amount: state.amount),
-                    const SizedBox(height: AppSpacing.lg),
-                    CategoryChips(
-                      selected: state.category,
-                      onSelected: cubit.selectCategory,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    SketchTextField(
-                      label: 'Catatan (opsional)',
-                      controller: _noteController,
-                      hint: 'Contoh: Kopi susu sore',
-                      maxLength: 80,
-                      onChanged: cubit.updateNote,
-                    ),
-                    if (state.errorMessage != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      SketchErrorBanner(
-                        message: state.errorMessage!,
-                        onRetry: canSave ? _submit : null,
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.md),
-                    CustomKeypad(
-                      onDigit: cubit.appendDigit,
-                      onTripleZero: cubit.appendTripleZero,
-                      onBackspace: cubit.backspace,
-                      onClear: cubit.clearAmount,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    SketchPrimaryButton(
-                      label: state.isSubmitting
-                          ? 'Menyimpan...'
-                          : 'Simpan Pengeluaran',
-                      semanticLabel: 'Simpan Pengeluaran',
-                      enabled: canSave,
-                      onTap: _submit,
-                    ),
-                  ],
-                );
-              },
+            child: ExpenseFormFields(
+              noteController: _noteController,
+              onSubmit: _submit,
             ),
           ),
         ),

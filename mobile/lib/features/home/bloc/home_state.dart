@@ -12,6 +12,7 @@ class HomeState extends Equatable {
     this.errorMessage,
     this.actionError,
     this.lastFailedDelete,
+    this.pendingDeletions = const [],
   });
 
   final String selectedMonth;
@@ -21,6 +22,7 @@ class HomeState extends Equatable {
   final String? errorMessage;
   final String? actionError;
   final ExpenseModel? lastFailedDelete;
+  final List<ExpenseModel> pendingDeletions;
 
   HomeState copyWith({
     String? selectedMonth,
@@ -33,6 +35,7 @@ class HomeState extends Equatable {
     bool clearActionError = false,
     ExpenseModel? lastFailedDelete,
     bool clearLastFailedDelete = false,
+    List<ExpenseModel>? pendingDeletions,
   }) {
     return HomeState(
       selectedMonth: selectedMonth ?? this.selectedMonth,
@@ -46,6 +49,7 @@ class HomeState extends Equatable {
       lastFailedDelete: clearLastFailedDelete
           ? null
           : (lastFailedDelete ?? this.lastFailedDelete),
+      pendingDeletions: pendingDeletions ?? this.pendingDeletions,
     );
   }
 
@@ -58,5 +62,6 @@ class HomeState extends Equatable {
     errorMessage,
     actionError,
     lastFailedDelete,
+    pendingDeletions,
   ];
 }

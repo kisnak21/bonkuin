@@ -13,4 +13,12 @@ abstract interface class ExpenseRepository {
   });
 
   Future<void> deleteExpense(int id);
+
+  Future<ExpenseModel> updateExpense({
+    required int id,
+    required int amount,
+    required ExpenseCategory category,
+    String? note,
+    required DateTime spentAt,
+  });
 }

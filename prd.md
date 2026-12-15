@@ -13,7 +13,7 @@
 
 ### Scope MVP
 
-* **In scope:** Login berbasis Bearer token, catat pengeluaran harian, riwayat transaksi bulanan, hapus transaksi dengan gestur geser, kalkulator *split bill* proporsional, simpan porsi pribadi hasil *split bill* ke daftar pengeluaran.
+* **In scope:** Login berbasis Bearer token, catat pengeluaran dengan pilihan tanggal, edit pengeluaran, riwayat transaksi bulanan, hapus transaksi dengan gestur geser dan opsi urungkan, kalkulator *split bill* proporsional, simpan porsi pribadi hasil *split bill* ke daftar pengeluaran.
 * **Out of scope:** Multi-mata uang, OCR struk otomatis, sinkronisasi rekening bank, upload foto struk, *dark/light theme switcher*, halaman web dashboard.
 
 ## 2. Arsitektur & Konfigurasi Teknis
@@ -56,11 +56,13 @@
 2. **`HomeScreen`**
    * Header ringkasan total pengeluaran bulan berjalan (rata kiri, angka besar tabular) dengan pemilih bulan (`YYYY-MM`).
    * Dua tombol aksi cepat dengan lebar asimetris: `+ Catat` (lebih lebar, aksen `#38BDF8`) dan `Split Bill` (sekunder, border `#E2E8F0`).
-   * Daftar transaksi terbaru yang dikelompokkan per tanggal (`spent_at`), dengan dukungan geser kiri untuk hapus (*optimistic update* + *rollback* jika request gagal).
+   * Daftar transaksi terbaru yang dikelompokkan per tanggal (`spent_at`); ketuk transaksi untuk mengedit nominal, kategori, catatan, atau tanggal.
+   * Geser kiri menyembunyikan transaksi dan memberi waktu 5 detik untuk `Urungkan` sebelum request hapus dikirim. Transaksi dikembalikan jika request gagal. Penghapusan tertunda diselesaikan saat aplikasi masuk latar belakang atau sebelum logout.
 3. **`AddExpenseSheet`**
    * Bottom sheet interaktif dengan input nominal besar menggunakan keypad angka kustom.
    * Chip kategori horizontal: `Makan`, `Ngopi`, `Transport`, `Lainnya`.
    * Field catatan opsional dan tombol `Simpan`.
+   * Pemilih tanggal, dengan tanggal hari ini sebagai nilai awal. Saat dibuka dari transaksi, form terisi data lama dan menyimpan perubahan pada ID transaksi yang sama.
 4. **`SplitBillScreen`**
    * Judul tagihan (opsional), daftar nama teman (tandai satu orang sebagai porsi sendiri), daftar item (`nama`, `harga`, dan siapa saja yang ikut item tersebut).
    * Input `Pajak (%)` dan `Ongkir (Rp)`.
@@ -121,6 +123,10 @@
   * Response `201`: objek expense baru
 * `DELETE /api/expenses/[id]` (`src/app/api/expenses/[id]/route.ts`)
   * Response `204` (hanya boleh menghapus milik user yang sedang login; `404` jika bukan miliknya)
+* `PATCH /api/expenses/[id]` (`src/app/api/expenses/[id]/route.ts`)
+  * Request menerima minimal satu field `amount`, `category`, `note`, atau `spent_at`, dengan validasi yang sama seperti membuat pengeluaran. `note: null` atau string kosong menghapus catatan.
+  * Response `200` berisi objek expense yang diperbarui. ID, `source`, dan waktu pembuatan dipertahankan. Field yang tidak dikirim tetap memakai nilai lama.
+  * Wajib Bearer token dan kepemilikan `user_id`. Respons `404` untuk ID yang hilang atau milik pengguna lain, serta `400` untuk payload kosong, tanggal tidak valid, atau field yang tidak didukung.
 * `POST /api/split-bills` (`src/app/api/split-bills/route.ts`)
   * Request: `{ "title": "Makan siang", "tax_percent": 10, "delivery_fee": 12000, "my_name": "Aku", "save_my_share": true, "items": [{ "name": "Ayam bakar", "price": 30000, "participants": ["Aku", "Budi"] }] }`
   * Response `201`: `{ "split_bill": {...}, "per_person": [{ "name": "Aku", "subtotal": 15000, "tax_share": 1500, "delivery_share": 6000, "total": 22500 }], "saved_expense": {...} }`

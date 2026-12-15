@@ -122,6 +122,9 @@ class _BonkuinAppState extends State<BonkuinApp> {
         value: _authBloc,
         child: MaterialApp(
           title: 'Bonkuin',
+          locale: const Locale('id', 'ID'),
+          supportedLocales: const [Locale('id', 'ID')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           home: widget.home ?? const _AuthGate(),

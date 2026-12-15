@@ -8,10 +8,12 @@ class ExpenseRow extends StatelessWidget {
     super.key,
     required this.expense,
     required this.onDismissed,
+    this.onTap,
   });
 
   final ExpenseModel expense;
   final VoidCallback onDismissed;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -52,44 +54,50 @@ class ExpenseRow extends StatelessWidget {
           ],
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md + 2,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.ui(size: 14, weight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: AppTypography.sketchNote(
-                      size: 14,
-                      color: AppColors.inkMuted,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md + 2,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.ui(
+                        size: 14,
+                        weight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: AppTypography.sketchNote(
+                        size: 14,
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Text(
-              RupiahFormatter.format(expense.amount, negative: true),
-              style: AppTypography.amountStyle(
-                size: 14,
-                weight: FontWeight.w700,
-                color: AppColors.expenseText,
+              const SizedBox(width: AppSpacing.md),
+              Text(
+                RupiahFormatter.format(expense.amount, negative: true),
+                style: AppTypography.amountStyle(
+                  size: 14,
+                  weight: FontWeight.w700,
+                  color: AppColors.expenseText,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

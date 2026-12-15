@@ -83,6 +83,11 @@ export const createExpenseSchema = z.object({
     .refine(isValidCalendarDate, "Format tanggal spent_at tidak valid."),
 });
 
+export const updateExpenseSchema = createExpenseSchema.partial().strict().refine(
+  (value) => Object.keys(value).length > 0,
+  "Isi minimal satu perubahan pengeluaran.",
+);
+
 export const expenseIdParamSchema = z.object({
   id: z
     .string()
@@ -175,4 +180,5 @@ export const createSplitBillSchema = z
 export type LoginInput = z.infer<typeof loginSchema>;
 export type MonthQuery = z.infer<typeof monthQuerySchema>;
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
+export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;
 export type CreateSplitBillInput = z.infer<typeof createSplitBillSchema>;

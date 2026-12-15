@@ -25,6 +25,8 @@ import {
   type ExpenseCategory,
   expenseIdParamSchema,
   monthQuerySchema,
+  updateExpenseSchema,
+  type UpdateExpenseInput,
 } from "@/lib/validators";
 
 export interface SerializedExpense {
@@ -52,6 +54,11 @@ export interface ExpensesStore {
     source: "manual" | "split_bill";
   }): Promise<ExpenseRow>;
   deleteOwnedExpense(params: { id: number; userId: number }): Promise<boolean>;
+  updateOwnedExpense(params: {
+    id: number;
+    userId: number;
+    changes: UpdateExpenseInput;
+  }): Promise<ExpenseRow | null>;
 }
 
 export interface ExpensesHandlerDeps {
@@ -60,7 +67,7 @@ export interface ExpensesHandlerDeps {
   transaction?: WriteTransaction;
 }
 
-function createDrizzleExpensesStore(
+export function createDrizzleExpensesStore(
   db: BonkuinHttpDb | BonkuinTransactionClient = getHttpDb(),
 ): ExpensesStore {
   return {
@@ -90,6 +97,18 @@ function createDrizzleExpensesStore(
         .where(and(eq(expenses.id, id), eq(expenses.userId, userId)))
         .returning();
       return deleted.length > 0;
+    },
+    async updateOwnedExpense({ id, userId, changes }) {
+      const [updated] = await db.update(expenses)
+        .set({
+          amount: changes.amount,
+          category: changes.category,
+          note: changes.note,
+          spentAt: changes.spent_at,
+        })
+        .where(and(eq(expenses.id, id), eq(expenses.userId, userId)))
+        .returning();
+      return updated ?? null;
     },
   };
 }
@@ -225,6 +244,37 @@ export async function handleCreateExpense(
     return jsonOk(serializeExpense(created), 201);
   } catch (error) {
     return handleApiError("POST /api/expenses", error);
+  }
+}
+
+export async function handleUpdateExpense(
+  request: Request,
+  rawParams: { id: string },
+  deps: ExpensesHandlerDeps = {},
+) {
+  try {
+    const auth = await requireAuth(request, deps.authenticate);
+    if (!auth.ok) return auth.response;
+
+    const params = expenseIdParamSchema.safeParse(rawParams);
+    if (!params.success) return validationError(params.error);
+    const body = await parseJsonBody(request);
+    if (!body.ok) return body.response;
+    const changes = updateExpenseSchema.safeParse(body.data);
+    if (!changes.success) return validationError(changes.error);
+
+    const store = deps.store ?? createDrizzleExpensesStore();
+    const updated = await store.updateOwnedExpense({
+      id: params.data.id,
+      userId: auth.user.id,
+      changes: changes.data,
+    });
+    if (!updated) {
+      return jsonError("NOT_FOUND", "Pengeluaran tidak ditemukan.", 404);
+    }
+    return jsonOk(serializeExpense(updated));
+  } catch (error) {
+    return handleApiError("PATCH /api/expenses/[id]", error);
   }
 }
 

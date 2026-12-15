@@ -48,6 +48,22 @@ final class HomeExpenseDeleted extends HomeEvent {
   List<Object?> get props => [expense];
 }
 
+final class HomeExpenseDeletionRequested extends HomeEvent {
+  const HomeExpenseDeletionRequested(this.expense);
+  final ExpenseModel expense;
+
+  @override
+  List<Object?> get props => [expense];
+}
+
+final class HomeExpenseDeletionUndone extends HomeEvent {
+  const HomeExpenseDeletionUndone(this.id);
+  final int id;
+
+  @override
+  List<Object?> get props => [id];
+}
+
 final class HomeErrorDismissed extends HomeEvent {
   const HomeErrorDismissed();
 }

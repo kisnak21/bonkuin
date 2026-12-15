@@ -36,6 +36,12 @@ class _ControlledExpenseRepository implements ExpenseRepository {
     if (onDelete != null) return onDelete!(id);
     items.removeWhere((e) => e.id == id);
   }
+
+  @override
+  Future<ExpenseModel> updateExpense({
+    required int id, required int amount, required ExpenseCategory category,
+    String? note, required DateTime spentAt,
+  }) async => throw UnimplementedError();
 }
 
 void main() {

@@ -5,13 +5,24 @@ import 'package:bonkuin/features/expense/cubit/add_expense_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AddExpenseCubit extends Cubit<AddExpenseState> {
-  AddExpenseCubit({required this.expenseRepository, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now,
-      super(const AddExpenseState());
+  AddExpenseCubit({
+    required this.expenseRepository,
+    this.initialExpense,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       super(
+         AddExpenseState(
+           amount: initialExpense?.amount ?? 0,
+           category: initialExpense?.category ?? ExpenseCategory.makan,
+           note: initialExpense?.note ?? '',
+           spentAt: initialExpense?.spentAt,
+         ),
+       );
 
   static const int maxAmount = 999999999;
 
   final ExpenseRepository expenseRepository;
+  final ExpenseModel? initialExpense;
   final DateTime Function() _clock;
   ({int amount, ExpenseCategory category, String note})? _pendingValues;
   String? _pendingKey;
@@ -49,31 +60,54 @@ class AddExpenseCubit extends Cubit<AddExpenseState> {
     emit(state.copyWith(note: note, clearErrorMessage: true));
   }
 
+  void selectDate(DateTime date) {
+    emit(
+      state.copyWith(
+        spentAt: DateTime(date.year, date.month, date.day),
+        clearErrorMessage: true,
+      ),
+    );
+  }
+
   Future<ExpenseModel?> submit() async {
     if (state.amount <= 0 || state.isSubmitting) return null;
     final values = (
       amount: state.amount,
       category: state.category,
-      note: state.note,
+      note: state.note.trim(),
     );
-    if (_pendingValues != values) {
-      final now = _clock();
+    final selectedDateChanged =
+        state.spentAt != null && state.spentAt != _pendingSpentAt;
+    if (_pendingValues != values || selectedDateChanged) {
+      final now = state.spentAt ?? _clock();
       _pendingValues = values;
       _pendingKey = createIdempotencyKey();
       _pendingSpentAt = DateTime(now.year, now.month, now.day);
     }
     emit(state.copyWith(isSubmitting: true, clearErrorMessage: true));
     try {
-      final created = await expenseRepository.createExpense(
-        amount: values.amount,
-        category: values.category,
-        note: values.note,
-        spentAt: _pendingSpentAt!,
-        idempotencyKey: _pendingKey,
-      );
+      final expense = initialExpense;
+      final ExpenseModel saved;
+      if (expense == null) {
+        saved = await expenseRepository.createExpense(
+          amount: values.amount,
+          category: values.category,
+          note: values.note,
+          spentAt: _pendingSpentAt!,
+          idempotencyKey: _pendingKey,
+        );
+      } else {
+        saved = await expenseRepository.updateExpense(
+          id: expense.id,
+          amount: values.amount,
+          category: values.category,
+          note: values.note,
+          spentAt: _pendingSpentAt!,
+        );
+      }
       _pendingValues = null;
       emit(state.copyWith(isSubmitting: false));
-      return created;
+      return saved;
     } catch (error) {
       emit(state.copyWith(isSubmitting: false, errorMessage: error.toString()));
       return null;

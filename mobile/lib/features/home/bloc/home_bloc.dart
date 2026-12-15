@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bonkuin/data/models/expense_model.dart';
 import 'package:bonkuin/data/repositories/expense_repository.dart';
 import 'package:bonkuin/features/home/bloc/home_event.dart';
@@ -6,23 +8,123 @@ import 'package:bonkuin/utils/rupiah_formatter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
-  HomeBloc({required this.expenseRepository, String? initialMonth})
-    : super(
-        HomeState(
-          selectedMonth:
-              initialMonth ?? RupiahFormatter.formatYearMonth(DateTime.now()),
-        ),
-      ) {
+  HomeBloc({
+    required this.expenseRepository,
+    String? initialMonth,
+    this.undoDuration = const Duration(seconds: 5),
+  }) : super(
+         HomeState(
+           selectedMonth:
+               initialMonth ?? RupiahFormatter.formatYearMonth(DateTime.now()),
+         ),
+       ) {
     on<HomeStarted>(_onStarted);
     on<HomeMonthChanged>(_onMonthChanged);
     on<HomeRefreshed>(_onRefreshed);
     on<HomeExpenseAdded>(_onExpenseAdded);
     on<HomeExpenseDeleted>(_onExpenseDeleted);
+    on<HomeExpenseDeletionRequested>(_onDeletionRequested);
+    on<HomeExpenseDeletionUndone>(_onDeletionUndone);
     on<HomeErrorDismissed>(_onErrorDismissed);
   }
 
   final ExpenseRepository expenseRepository;
+  final Duration undoDuration;
+  final Set<int> _hiddenExpenseIds = {};
+  final Map<
+    int,
+    ({ExpenseModel expense, Completer<bool> decision, Completer<void> finished})
+  >
+  _pendingDeletions = {};
   int _loadToken = 0;
+
+  List<ExpenseModel> get _undoableExpenses => List.unmodifiable(
+    _pendingDeletions.values
+        .where((pending) => !pending.decision.isCompleted)
+        .map((pending) => pending.expense),
+  );
+
+  Future<void> flushPendingDeletions() async {
+    final pending = _pendingDeletions.values.toList();
+    for (final deletion in pending) {
+      if (!deletion.decision.isCompleted) deletion.decision.complete(true);
+    }
+    await Future.wait(pending.map((deletion) => deletion.finished.future));
+  }
+
+  @override
+  Future<void> close() async {
+    await flushPendingDeletions();
+    await super.close();
+  }
+
+  Future<void> _onDeletionRequested(
+    HomeExpenseDeletionRequested event,
+    Emitter<HomeState> emit,
+  ) async {
+    final expense = event.expense;
+    if (_hiddenExpenseIds.contains(expense.id)) return;
+    final decision = Completer<bool>();
+    final finished = Completer<void>();
+    _pendingDeletions[expense.id] = (
+      expense: expense,
+      decision: decision,
+      finished: finished,
+    );
+    _hiddenExpenseIds.add(expense.id);
+    final remaining = state.expenses
+        .where((item) => item.id != expense.id)
+        .toList();
+    emit(
+      state.copyWith(
+        expenses: List.unmodifiable(remaining),
+        monthTotal: _sum(remaining),
+        status: remaining.isEmpty ? HomeStatus.empty : HomeStatus.loaded,
+        pendingDeletions: _undoableExpenses,
+        clearActionError: true,
+        clearLastFailedDelete: true,
+      ),
+    );
+    final timer = Timer(undoDuration, () => decision.complete(true));
+    try {
+      final shouldDelete = await decision.future;
+      timer.cancel();
+      emit(state.copyWith(pendingDeletions: _undoableExpenses));
+      if (shouldDelete) {
+        await _onExpenseDeleted(HomeExpenseDeleted(expense), emit);
+      } else {
+        _hiddenExpenseIds.remove(expense.id);
+        if (RupiahFormatter.formatYearMonth(expense.spentAt) ==
+            state.selectedMonth) {
+          final restored = _sorted([
+            ...state.expenses.where((item) => item.id != expense.id),
+            expense,
+          ]);
+          emit(
+            state.copyWith(
+              expenses: restored,
+              monthTotal: _sum(restored),
+              status: HomeStatus.loaded,
+            ),
+          );
+        }
+      }
+    } finally {
+      timer.cancel();
+      _pendingDeletions.remove(expense.id);
+      finished.complete();
+    }
+  }
+
+  void _onDeletionUndone(
+    HomeExpenseDeletionUndone event,
+    Emitter<HomeState> emit,
+  ) {
+    final pending = _pendingDeletions[event.id];
+    if (pending != null && !pending.decision.isCompleted) {
+      pending.decision.complete(false);
+    }
+  }
 
   Future<void> _onStarted(HomeStarted event, Emitter<HomeState> emit) async {
     final targetMonth = event.initialMonth ?? state.selectedMonth;
@@ -72,6 +174,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     HomeExpenseDeleted event,
     Emitter<HomeState> emit,
   ) async {
+    _hiddenExpenseIds.add(event.expense.id);
     final targetMonth = RupiahFormatter.formatYearMonth(event.expense.spentAt);
     if (targetMonth == state.selectedMonth) {
       final optimistic = state.expenses
@@ -91,6 +194,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     try {
       await expenseRepository.deleteExpense(event.expense.id);
     } catch (error) {
+      _hiddenExpenseIds.remove(event.expense.id);
       if (targetMonth != state.selectedMonth) {
         emit(
           state.copyWith(
@@ -133,7 +237,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       ),
     );
     try {
-      final items = _sorted(await expenseRepository.fetchByMonth(yearMonth));
+      final fetched = await expenseRepository.fetchByMonth(yearMonth);
+      final items = _sorted(
+        fetched.where((item) => !_hiddenExpenseIds.contains(item.id)).toList(),
+      );
       if (token != _loadToken) return;
       emit(
         state.copyWith(

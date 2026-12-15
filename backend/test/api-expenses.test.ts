@@ -5,9 +5,12 @@ import {
   handleCreateExpense,
   handleDeleteExpense,
   handleGetExpenses,
+  handleUpdateExpense,
   type ExpensesStore,
 } from "../src/lib/expenses-handler";
 import type { AuthUser } from "../src/lib/auth";
+import * as expenseRoutes from "../src/app/api/expenses/[id]/route";
+import { NextRequest } from "next/server";
 
 function createInMemoryExpensesStore(
   initialRows: ExpenseRow[] = [],
@@ -56,6 +59,19 @@ function createInMemoryExpensesStore(
       rows.splice(index, 1);
       return true;
     },
+    async updateOwnedExpense({ id, userId, changes }) {
+      const index = rows.findIndex((row) => row.id === id && row.userId === userId);
+      if (index === -1) return null;
+      const original = rows[index];
+      rows[index] = {
+        ...original,
+        amount: changes.amount ?? original.amount,
+        category: changes.category ?? original.category,
+        note: changes.note === undefined ? original.note : changes.note,
+        spentAt: changes.spent_at ?? original.spentAt,
+      };
+      return rows[index];
+    },
   };
 }
 
@@ -64,6 +80,16 @@ const demoUser: AuthUser = {
   name: "Kresna",
   email: "kresna@bonkuin.id",
 };
+
+it("exposes an authenticated PATCH endpoint for existing expenses", async () => {
+  const patch = Reflect.get(expenseRoutes, "PATCH") as
+    ((request: NextRequest, context: { params: Promise<{ id: string }> }) => Promise<Response>) | undefined;
+  const response = await patch?.(
+    new NextRequest("http://localhost/api/expenses/1", { method: "PATCH", body: "{}" }),
+    { params: Promise.resolve({ id: "1" }) },
+  );
+  expect(response?.status).toBe(401);
+});
 
 describe("getMonthDateRange", () => {
   it("computes inclusive start and exclusive next month boundary including year rollover", () => {
@@ -75,6 +101,69 @@ describe("getMonthDateRange", () => {
       startDate: "2026-02-01",
       nextMonthStartDate: "2026-03-01",
     });
+  });
+});
+
+describe("PATCH /api/expenses/[id] handler", () => {
+  const original: ExpenseRow = {
+    id: 7, userId: 1, amount: 25000, category: "Ngopi", note: "Kopi sore",
+    spentAt: "2026-12-15", source: "split_bill", createdAt: new Date("2026-12-15T01:00:00Z"),
+  };
+  function patch(changes: unknown) {
+    return new Request("http://localhost/api/expenses/7", {
+      method: "PATCH", headers: { "content-type": "application/json" },
+      body: JSON.stringify(changes),
+    });
+  }
+
+  it("updates amount, category, note and date while preserving the record identity and source", async () => {
+    const store = createInMemoryExpensesStore([original]);
+    const response = await handleUpdateExpense(patch({
+      amount: 40000, category: "Makan", note: "  Makan sore  ", spent_at: "2026-11-30",
+    }), { id: "7" }, { store, authenticate: async () => demoUser });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      id: 7, amount: 40000, category: "Makan", note: "Makan sore", spent_at: "2026-11-30",
+      source: "split_bill", created_at: "2026-12-15T01:00:00.000Z",
+    });
+    expect(store.rows).toHaveLength(1);
+  });
+
+  it("leaves omitted fields intact and allows clearing the note", async () => {
+    const store = createInMemoryExpensesStore([original]);
+    await handleUpdateExpense(patch({ amount: 30000 }), { id: "7" }, {
+      store, authenticate: async () => demoUser,
+    });
+    expect(store.rows[0].note).toBe("Kopi sore");
+    const response = await handleUpdateExpense(patch({ note: null }), { id: "7" }, {
+      store, authenticate: async () => demoUser,
+    });
+    expect(response.status).toBe(200);
+    expect(store.rows[0]).toEqual({ ...original, amount: 30000, note: null });
+  });
+
+  it("returns 404 for a different owner's expense or a missing record", async () => {
+    const store = createInMemoryExpensesStore([original]);
+    const response = await handleUpdateExpense(patch({ amount: 30000 }), { id: "7" }, {
+      store, authenticate: async () => ({ ...demoUser, id: 2 }),
+    });
+    expect(response.status).toBe(404);
+    expect(store.rows[0]).toEqual(original);
+    const missing = await handleUpdateExpense(patch({ amount: 30000 }), { id: "8" }, {
+      store, authenticate: async () => demoUser,
+    });
+    expect(missing.status).toBe(404);
+  });
+
+  it("rejects empty patches, invalid values, impossible dates and protected fields", async () => {
+    const store = createInMemoryExpensesStore([original]);
+    for (const changes of [{}, { amount: 0 }, { spent_at: "2026-02-30" }, { source: "manual" }, { user_id: 2 }]) {
+      const response = await handleUpdateExpense(patch(changes), { id: "7" }, {
+        store, authenticate: async () => demoUser,
+      });
+      expect(response.status).toBe(400);
+    }
+    expect(store.rows[0]).toEqual(original);
   });
 });
 

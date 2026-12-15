@@ -76,6 +76,19 @@ class BonkuinApiClient {
     return _decodeJsonObject(response);
   }
 
+  Future<Map<String, dynamic>> patchJson(
+    String path, {
+    required Map<String, dynamic> body,
+  }) async {
+    final response = await _send(
+      method: 'PATCH',
+      path: path,
+      body: body,
+      authenticated: true,
+    );
+    return _decodeJsonObject(response);
+  }
+
   Future<void> delete(String path, {bool authenticated = true}) async {
     await _send(method: 'DELETE', path: path, authenticated: authenticated);
   }
@@ -117,6 +130,7 @@ class BonkuinApiClient {
       final future = switch (method) {
         'GET' => _httpClient.get(uri, headers: headers),
         'POST' => _httpClient.post(uri, headers: headers, body: encodedBody),
+        'PATCH' => _httpClient.patch(uri, headers: headers, body: encodedBody),
         'DELETE' => _httpClient.delete(uri, headers: headers),
         _ => throw ArgumentError.value(
           method,

@@ -124,6 +124,8 @@ void main() {
 
     expect(find.text('Kopi susu'), findsNothing);
     expect(find.text('Belum ada catatan di bulan ini'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('meets 48dp touch targets and WCAG AA colors on HomeScreen & LogoutDialog', (
@@ -192,6 +194,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.drag(find.text('Kopi susu'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
 
     expect(find.text('Kopi susu'), findsOneWidget);
@@ -275,6 +280,8 @@ void main() {
     await tester.ensureVisible(find.text('Kopi 1'));
     await tester.pumpAndSettle();
     await tester.drag(find.text('Kopi 1'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('report keluar'));

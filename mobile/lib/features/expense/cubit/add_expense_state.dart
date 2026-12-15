@@ -8,6 +8,7 @@ class AddExpenseState extends Equatable {
     this.note = '',
     this.isSubmitting = false,
     this.errorMessage,
+    this.spentAt,
   });
 
   final int amount;
@@ -15,6 +16,7 @@ class AddExpenseState extends Equatable {
   final String note;
   final bool isSubmitting;
   final String? errorMessage;
+  final DateTime? spentAt;
 
   AddExpenseState copyWith({
     int? amount,
@@ -23,6 +25,7 @@ class AddExpenseState extends Equatable {
     bool? isSubmitting,
     String? errorMessage,
     bool clearErrorMessage = false,
+    DateTime? spentAt,
   }) {
     return AddExpenseState(
       amount: amount ?? this.amount,
@@ -32,6 +35,7 @@ class AddExpenseState extends Equatable {
       errorMessage: clearErrorMessage
           ? null
           : (errorMessage ?? this.errorMessage),
+      spentAt: spentAt ?? this.spentAt,
     );
   }
 
@@ -42,5 +46,6 @@ class AddExpenseState extends Equatable {
     note,
     isSubmitting,
     errorMessage,
+    spentAt,
   ];
 }

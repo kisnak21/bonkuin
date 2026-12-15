@@ -53,7 +53,31 @@ class RemoteExpenseRepository implements ExpenseRepository {
   }
 
   @override
-  Future<void> deleteExpense(int id) {
-    return _apiClient.delete('/api/expenses/$id');
+  Future<void> deleteExpense(int id) async {
+    try {
+      await _apiClient.delete('/api/expenses/$id');
+    } on ApiException catch (error) {
+      if (error.statusCode != 404 || error.code != 'NOT_FOUND') rethrow;
+    }
+  }
+
+  @override
+  Future<ExpenseModel> updateExpense({
+    required int id,
+    required int amount,
+    required ExpenseCategory category,
+    String? note,
+    required DateTime spentAt,
+  }) async {
+    final response = await _apiClient.patchJson(
+      '/api/expenses/$id',
+      body: ExpenseModel.createPayload(
+        amount: amount,
+        category: category,
+        note: note,
+        spentAt: spentAt,
+      ),
+    );
+    return ExpenseModel.fromJson(response);
   }
 }

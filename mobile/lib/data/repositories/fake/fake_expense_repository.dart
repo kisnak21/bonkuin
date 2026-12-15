@@ -18,8 +18,7 @@ class FakeExpenseRepository implements ExpenseRepository {
   }) : _clock = clock ?? DateTime.now {
     final seed = initialExpenses ?? _defaultSeed(_clock());
     _items.addAll(seed);
-    _nextId =
-        seed.fold<int>(0, (maxId, e) => e.id > maxId ? e.id : maxId) + 1;
+    _nextId = seed.fold<int>(0, (maxId, e) => e.id > maxId ? e.id : maxId) + 1;
   }
 
   final Duration delay;
@@ -40,13 +39,16 @@ class FakeExpenseRepository implements ExpenseRepository {
       );
     }
 
-    final filtered = _items
-        .where((e) => RupiahFormatter.formatYearMonth(e.spentAt) == yearMonth)
-        .toList()
-      ..sort((a, b) {
-        final dateCmp = b.spentAt.compareTo(a.spentAt);
-        return dateCmp != 0 ? dateCmp : b.id.compareTo(a.id);
-      });
+    final filtered =
+        _items
+            .where(
+              (e) => RupiahFormatter.formatYearMonth(e.spentAt) == yearMonth,
+            )
+            .toList()
+          ..sort((a, b) {
+            final dateCmp = b.spentAt.compareTo(a.spentAt);
+            return dateCmp != 0 ? dateCmp : b.id.compareTo(a.id);
+          });
     return List.unmodifiable(filtered);
   }
 
@@ -85,6 +87,32 @@ class FakeExpenseRepository implements ExpenseRepository {
       );
     }
     _items.removeWhere((e) => e.id == id);
+  }
+
+  @override
+  Future<ExpenseModel> updateExpense({
+    required int id,
+    required int amount,
+    required ExpenseCategory category,
+    String? note,
+    required DateTime spentAt,
+  }) async {
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index == -1) {
+      throw const FakeExpenseException('Pengeluaran tidak ditemukan.');
+    }
+    final trimmedNote = note?.trim();
+    final updated = ExpenseModel(
+      id: id,
+      amount: amount,
+      category: category,
+      note: trimmedNote == null || trimmedNote.isEmpty ? null : trimmedNote,
+      spentAt: DateTime(spentAt.year, spentAt.month, spentAt.day),
+      source: _items[index].source,
+    );
+    _items[index] = updated;
+    return updated;
   }
 
   static List<ExpenseModel> _defaultSeed(DateTime ref) {

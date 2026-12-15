@@ -83,6 +83,7 @@ void main() {
       cubit.appendDigit(5);
       expect(await cubit.submit(), isNull);
       now = DateTime(2026, 12, 16, 0, 1);
+      cubit.selectDate(DateTime(2026, 12, 15));
       final created = await cubit.submit();
       expect(purchases, hasLength(1));
       expect(created?.spentAt, DateTime(2026, 12, 15));
@@ -251,6 +252,45 @@ void main() {
   });
 
   group('RemoteExpenseRepository', () {
+    test('delete retry completes when the owned expense is already gone', () async {
+      final storage = _MemorySessionStorage()..token = 'test-token';
+      final client = BonkuinApiClient(
+        sessionStorage: storage,
+        httpClient: MockClient((_) async => http.Response(
+          '{"error":{"code":"NOT_FOUND","message":"Pengeluaran tidak ditemukan."}}', 404,
+        )),
+      );
+      addTearDown(client.dispose);
+      await expectLater(RemoteExpenseRepository(apiClient: client).deleteExpense(7), completes);
+    });
+
+    test('updates an expense through authenticated PATCH and keeps its source', () async {
+      final storage = _MemorySessionStorage()..token = 'test-token';
+      final client = BonkuinApiClient(
+        sessionStorage: storage,
+        httpClient: MockClient((request) async {
+          expect(request.method, 'PATCH');
+          expect(request.url.path, '/api/expenses/7');
+          expect(request.headers['authorization'], 'Bearer test-token');
+          expect(jsonDecode(request.body), {
+            'amount': 40000, 'category': 'Makan', 'note': null, 'spent_at': '2026-11-30',
+          });
+          return http.Response(jsonEncode({
+            'id': 7, 'amount': 40000, 'category': 'Makan', 'note': null,
+            'spent_at': '2026-11-30', 'source': 'split_bill',
+          }), 200);
+        }),
+      );
+      addTearDown(client.dispose);
+      final updated = await RemoteExpenseRepository(apiClient: client).updateExpense(
+        id: 7, amount: 40000, category: ExpenseCategory.makan, note: '', spentAt: DateTime(2026, 11, 30),
+      );
+      expect(updated.id, 7);
+      expect(updated.source, ExpenseSource.splitBill);
+      expect(updated.note, isNull);
+      expect(updated.spentAt, DateTime(2026, 11, 30));
+    });
+
     test('fetchByMonth, createExpense, and deleteExpense hit expected endpoints', () async {
       final storage = _MemorySessionStorage()..token = 'tok-123';
       final methods = <String>[];

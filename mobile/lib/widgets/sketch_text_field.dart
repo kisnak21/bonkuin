@@ -15,6 +15,7 @@ class SketchTextField extends StatelessWidget {
     this.suffix,
     this.maxLength,
     this.onChanged,
+    this.enabled = true,
   });
 
   final String label;
@@ -27,16 +28,14 @@ class SketchTextField extends StatelessWidget {
   final Widget? suffix;
   final int? maxLength;
   final ValueChanged<String>? onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTypography.ui(size: 13, weight: FontWeight.w600),
-        ),
+        Text(label, style: AppTypography.ui(size: 13, weight: FontWeight.w600)),
         const SizedBox(height: AppSpacing.xs + 2),
         Container(
           decoration: BoxDecoration(
@@ -48,6 +47,7 @@ class SketchTextField extends StatelessWidget {
             ),
           ),
           child: TextField(
+            enabled: enabled,
             controller: controller,
             obscureText: obscureText,
             keyboardType: keyboardType,
