@@ -7,6 +7,7 @@ import 'package:bonkuin/features/expense/add_expense_sheet.dart';
 import 'package:bonkuin/features/home/bloc/home_bloc.dart';
 import 'package:bonkuin/features/home/bloc/home_event.dart';
 import 'package:bonkuin/features/home/bloc/home_state.dart';
+import 'package:bonkuin/features/home/widgets/expense_deletion_dialog.dart';
 import 'package:bonkuin/features/home/widgets/expense_deletion_feedback.dart';
 import 'package:bonkuin/features/home/widgets/home_expense_section.dart';
 import 'package:bonkuin/features/home/widgets/home_top_bar.dart';
@@ -71,6 +72,24 @@ class HomeScreen extends StatelessWidget {
       await homeBloc.flushPendingDeletions();
       authBloc.add(const AuthLogoutRequested());
     }
+  }
+
+  Future<void> _retryExpenseDeletion(
+    BuildContext context,
+    ExpenseModel expense,
+  ) async {
+    final bloc = context.read<HomeBloc>();
+    final confirmed = await showExpenseDeletionConfirmationDialog(
+      context,
+      expense,
+    );
+    if (!confirmed ||
+        !context.mounted ||
+        bloc.isClosed ||
+        bloc.state.lastFailedDelete != expense) {
+      return;
+    }
+    bloc.add(HomeExpenseDeletionRequested(expense));
   }
 
   Future<void> _refreshHome(BuildContext context) async {
@@ -147,8 +166,9 @@ class HomeScreen extends StatelessWidget {
                         message: state.actionError!,
                         onRetry: state.lastFailedDelete == null
                             ? null
-                            : () => bloc.add(
-                                HomeExpenseDeleted(state.lastFailedDelete!),
+                            : () => _retryExpenseDeletion(
+                                context,
+                                state.lastFailedDelete!,
                               ),
                         onDismiss: () => bloc.add(const HomeErrorDismissed()),
                       ),

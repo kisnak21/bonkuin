@@ -18,7 +18,7 @@
 
 ### Status Implementasi per 23 Desember 2026
 
-MVP dan empat kelompok perbaikan sudah diimplementasikan sampai commit `da741d9`, meliputi idempotensi, tanggal/edit/urungkan hapus, cache/draft, serta riwayat/berbagi/kategori split bill. Penerapan skema idempotensi, deploy backend terbaru, dan build mobile baru belum dikonfirmasi.
+MVP dan empat kelompok perbaikan sudah diimplementasikan sampai commit `da741d9`, meliputi idempotensi, tanggal/edit/urungkan hapus, cache/draft, serta riwayat/berbagi/kategori split bill. Pengguna melaporkan migrasi database dan pergantian password sudah selesai. Deploy backend terbaru dan build release mobile belum dikonfirmasi.
 
 Pekerjaan sesi, rilis, dan UX yang belum selesai dicatat dalam [STATUS.md](./docs/STATUS.md). Perubahan terakhir cache/draft serta perbaikan riwayat belum diuji ulang karena pengguna menghentikan pengujian. Catatan verifikasi MVP tidak berlaku otomatis untuk implementasi terbaru.
 
@@ -67,7 +67,7 @@ Target saat ini adalah penggunaan pribadi. Sesi berbatas waktu, logout server, p
    * Dua tombol aksi cepat dengan lebar asimetris: `+ Catat` (lebih lebar, aksen `#38BDF8`) dan `Split Bill` (sekunder, border `#E2E8F0`).
    * Tautan `Riwayat split bill` membuka daftar tagihan tersimpan, terbaru lebih dulu. Daftar mendukung tarik untuk memperbarui, muat halaman berikutnya, serta coba lagi saat koneksi gagal.
    * Daftar transaksi terbaru yang dikelompokkan per tanggal (`spent_at`); ketuk transaksi untuk mengedit nominal, kategori, catatan, atau tanggal.
-   * Geser kiri menyembunyikan transaksi dan memberi waktu 5 detik untuk `Urungkan` sebelum request hapus dikirim. Transaksi dikembalikan jika request gagal. Penghapusan tertunda diselesaikan saat aplikasi masuk latar belakang atau sebelum logout.
+   * Geser kiri membuka dialog `Hapus transaksi?` dengan catatan/kategori, nominal, dan tanggal. `Batal`, tombol kembali, atau menutup dialog membatalkan tindakan. Setelah memilih `Hapus`, transaksi disembunyikan dan tersedia waktu 5 detik untuk `Urungkan` sebelum request dikirim. Jika data berubah saat dialog terbuka, konfirmasi dibatalkan. Retry hapus yang gagal melewati konfirmasi dan jeda Urungkan yang sama. Transaksi dikembalikan jika request gagal. Penghapusan tertunda diselesaikan saat aplikasi masuk latar belakang atau sebelum logout.
    * Cache bulanan tersimpan terenkripsi dan dipisahkan per akun serta lingkungan API. Saat pembaruan gagal, Beranda mempertahankan catatan dan total terakhir untuk bulan yang dipilih, menampilkan waktu pembaruan terakhir, dan menyediakan `Coba Lagi`.
 3. **`AddExpenseSheet`**
    * Bottom sheet interaktif dengan input nominal besar menggunakan keypad angka kustom.

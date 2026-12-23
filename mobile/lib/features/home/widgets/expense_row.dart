@@ -1,9 +1,10 @@
 import 'package:bonkuin/data/models/expense_model.dart';
+import 'package:bonkuin/features/home/widgets/expense_deletion_dialog.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:bonkuin/utils/rupiah_formatter.dart';
 import 'package:material_ui/material_ui.dart';
 
-class ExpenseRow extends StatelessWidget {
+class ExpenseRow extends StatefulWidget {
   const ExpenseRow({
     super.key,
     required this.expense,
@@ -16,7 +17,35 @@ class ExpenseRow extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<ExpenseRow> createState() => _ExpenseRowState();
+}
+
+class _ExpenseRowState extends State<ExpenseRow> {
+  Future<bool> _confirmDeletion() async {
+    final expense = widget.expense;
+    final confirmed = await showExpenseDeletionConfirmationDialog(
+      context,
+      expense,
+    );
+    if (!mounted || !confirmed) return false;
+    // Refresh can update this row while the dialog is open. Ask again if the
+    // record no longer matches the transaction the user actually confirmed.
+    if (widget.expense != expense) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Transaksi berubah. Periksa kembali sebelum menghapus.',
+          ),
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final expense = widget.expense;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final title = (expense.note == null || expense.note!.trim().isEmpty)
         ? expense.category.label
@@ -29,7 +58,8 @@ class ExpenseRow extends StatelessWidget {
       key: ValueKey('expense-${expense.id}'),
       direction: DismissDirection.endToStart,
       resizeDuration: disableAnimations ? Duration.zero : AppDurations.dismiss,
-      onDismissed: (_) => onDismissed(),
+      confirmDismiss: (_) => _confirmDeletion(),
+      onDismissed: (_) => widget.onDismissed(),
       background: Container(
         color: AppColors.expenseText,
         alignment: Alignment.centerRight,
@@ -55,7 +85,7 @@ class ExpenseRow extends StatelessWidget {
         ),
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: widget.onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,

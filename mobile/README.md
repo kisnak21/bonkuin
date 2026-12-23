@@ -10,7 +10,7 @@ Status per `2026-12-23`, mencakup persiapan APK pribadi.
 - [x] Layar pemuatan sesi dan tombol demo hanya pada debug.
 - [x] Beranda dengan navigasi bulan, transaksi per tanggal, dan laporan kategori bulanan.
 - [x] Tambah dan edit pengeluaran, kategori, catatan, dan pemilih tanggal.
-- [x] Geser hapus dengan waktu `5` detik untuk `Urungkan`.
+- [x] Konfirmasi sebelum geser hapus, berisi rincian transaksi. Setelah memilih `Hapus`, tersedia waktu `5` detik untuk `Urungkan`. Retry penghapusan juga memakai alur yang sama.
 - [x] Draft pengeluaran baru dan pemulihan identitas request yang belum terkonfirmasi.
 - [x] Cache bulanan terenkripsi per akun dan URL API, dengan data terakhir tetap tampil saat refresh gagal.
 - [x] Split bill per item, peserta, pajak, ongkir, dan opsi menyimpan porsi pribadi.
@@ -61,4 +61,4 @@ Riwayat mengambil tagihan dari server dan belum menyimpan relasi ke pengeluaran 
 - [ ] Peninjauan transisi angka total saat header dipasang ulang atau berpindah bulan.
 - [ ] Build baru dan konfirmasi penerapan fitur terbaru. Verifikasi yang tertunda menunggu arahan pengguna.
 
-Backend sudah mengimplementasikan revokasi token, masa berlaku, dan pembatas login. Penerapannya masih memerlukan migrasi dan deploy. Backup kunci lokal serta langkah rotasi password dijelaskan dalam [panduan rilis pribadi](../docs/PERSONAL_RELEASE.md).
+Backend sudah mengimplementasikan revokasi token, masa berlaku, dan pembatas login. Pengguna melaporkan migrasi dan pergantian password selesai, sedangkan deploy backend belum dikonfirmasi. Backup kunci lokal serta prosedur rotasi password berikutnya dijelaskan dalam [panduan rilis pribadi](../docs/PERSONAL_RELEASE.md).

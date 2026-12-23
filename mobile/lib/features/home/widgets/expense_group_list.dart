@@ -34,6 +34,7 @@ class ExpenseGroupList extends StatelessWidget {
                 children: [
                   for (var i = 0; i < group.items.length; i++) ...[
                     ExpenseRow(
+                      key: ValueKey(group.items[i].id),
                       expense: group.items[i],
                       onDismissed: () => onDeleteExpense(group.items[i]),
                       onTap: () => onEditExpense(group.items[i]),

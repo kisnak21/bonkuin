@@ -17,7 +17,7 @@ Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebu
 | Pilih tanggal, edit pengeluaran, dan urungkan hapus | Selesai | `a9dec2c` | Verifikasi lokal sudah tercatat, deploy backend dan build mobile baru belum dikonfirmasi |
 | Cache bulanan dan pemulihan draft | Selesai | `816fe96` | Perubahan terakhir belum diuji ulang, build mobile baru belum dikonfirmasi |
 | Riwayat, berbagi ringkasan, dan kategori split bill | Selesai | `da741d9` | Ditinjau melalui kode dan diff, belum dites atau dibuild, deploy belum dikonfirmasi |
-| Sesi pribadi, logout server, pembatas login, dan pembatasan demo | Selesai di repository | `51d44f5` | Migrasi counter login, deploy, dan rotasi password live belum dilakukan |
+| Sesi pribadi, logout server, pembatas login, dan pembatasan demo | Selesai di repository | `51d44f5` | Migrasi dan pergantian password dilaporkan selesai oleh pengguna, deploy belum dikonfirmasi |
 | Pemulihan draft dan retry pengeluaran manual | Selesai di repository | `8accd7a` | Ditinjau melalui kode dan diff, tanpa tes atau build |
 | Signing rilis Android dan konfigurasi API HTTPS | Selesai di repository, kunci lokal sudah dibuat | `28f6230`, `51d44f5` | Kunci diabaikan Git, backup kunci dan pembuatan APK belum dilakukan |
 
@@ -103,14 +103,29 @@ Perubahan ini hanya ditinjau melalui kode dan diff. Tes, analyze, build, migrasi
 
 Pemeriksaan ini hanya mencakup build debug, pemasangan, dan startup aplikasi. Tes otomatis, alur login/simpan melalui backend terbaru, serta build release belum diverifikasi.
 
+### Konfirmasi Hapus Transaksi
+
+- [x] Geser transaksi membuka dialog berisi catatan/kategori, nominal, dan tanggal sebelum penghapusan dimulai.
+- [x] `Batal`, tombol kembali, atau menutup dialog mengembalikan baris tanpa mengirim permintaan hapus.
+- [x] Setelah `Hapus` dikonfirmasi, pengguna tetap mendapat waktu `5` detik untuk `Urungkan`.
+- [x] Jika data transaksi berubah saat dialog terbuka, konfirmasi dibatalkan agar pengguna memeriksa data terbaru.
+- [x] Retry hapus yang gagal juga melewati konfirmasi dan jeda Urungkan.
+
+Perubahan konfirmasi ditinjau melalui kode dan diff, tanpa tes atau build baru.
+
+## Penerapan yang Dilaporkan Selesai
+
+- [x] Migrasi database dilaporkan selesai oleh pengguna setelah perbaikan build Windows.
+- [x] Pergantian password baru dilaporkan selesai oleh pengguna pada sesi yang sama.
+
+Status ini berdasarkan laporan pengguna. Database, kredensial, dan pencabutan token lama tidak diperiksa ulang pada pembaruan ini.
+
 ## Belum Diterapkan atau Belum Dikonfirmasi
 
 Bagian ini berisi pekerjaan penerapan, terpisah dari implementasi yang sudah selesai.
 
-- [ ] Konfirmasi penerapan [SQL tabel idempotensi](../backend/sql/001_idempotency_requests.sql) dan [SQL counter login](../backend/sql/002_login_rate_limits.sql) pada database tujuan. Skema repository kini memiliki tujuh tabel, sedangkan catatan deploy MVP hanya mencakup lima tabel awal.
 - [ ] Deploy backend yang mencakup idempotensi, edit pengeluaran, riwayat split bill, kategori porsi pribadi, serta sesi dan pembatas login.
 - [ ] Buat dan pasang APK release pribadi yang mencakup seluruh perbaikan, setelah backup kunci signing lokal. APK debug sudah berhasil dijalankan pada emulator.
-- [ ] Rotasi password akun lama melalui CLI yang disediakan, setelah kredensial dan database tujuan ditetapkan.
 - [ ] Konfirmasi penggunaan fitur terbaru pada lingkungan tujuan setelah penerapan.
 - [ ] Verifikasi perubahan terakhir cache/draft, fitur perbaikan 4, dan persiapan rilis pribadi ketika pengguna mengizinkan pengujian kembali.
 
