@@ -35,7 +35,7 @@ describe("seedDemoUser", () => {
     const result = await seedDemoUser(store, {
       name: "  Kresna  ",
       email: "  Kresna@Bonkuin.id ",
-      password: "password123",
+      password: "unique-demo-pass-123",
     });
 
     expect(result.created).toBe(true);
@@ -46,7 +46,7 @@ describe("seedDemoUser", () => {
     });
     expect(store.records.length).toBe(1);
     expect(
-      await verifyPassword("password123", store.records[0].passwordHash),
+      await verifyPassword("unique-demo-pass-123", store.records[0].passwordHash),
     ).toBe(true);
   });
 
@@ -55,14 +55,14 @@ describe("seedDemoUser", () => {
     const first = await seedDemoUser(store, {
       name: "Kresna",
       email: "kresna@bonkuin.id",
-      password: "password123",
+      password: "unique-demo-pass-123",
     });
     const firstHash = store.records[0].passwordHash;
 
     const second = await seedDemoUser(store, {
       name: "Different Name",
       email: "kresna@bonkuin.id",
-      password: "other-password",
+      password: "other-unique-pass-456",
     });
 
     expect(first.created).toBe(true);
@@ -70,5 +70,23 @@ describe("seedDemoUser", () => {
     expect(second.user).toEqual(first.user);
     expect(store.records.length).toBe(1);
     expect(store.records[0].passwordHash).toBe(firstHash);
+  });
+
+  it("rejects weak or placeholder seed passwords", async () => {
+    const store = createInMemorySeedStore();
+    await expect(
+      seedDemoUser(store, {
+        name: "Kresna",
+        email: "kresna@bonkuin.id",
+        password: "short",
+      }),
+    ).rejects.toThrow("12 to 256 characters");
+    await expect(
+      seedDemoUser(store, {
+        name: "Kresna",
+        email: "kresna@bonkuin.id",
+        password: "REPLACE_WITH_REAL_PASSWORD",
+      }),
+    ).rejects.toThrow("12 to 256 characters");
   });
 });

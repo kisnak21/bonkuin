@@ -33,6 +33,8 @@ function createInMemoryLoginStore(
   };
 }
 
+const allowLoginRateLimit = async () => null;
+
 describe("handleLogin", () => {
   it("returns 400 INVALID_JSON when request body is malformed", async () => {
     const store = createInMemoryLoginStore([]);
@@ -41,7 +43,7 @@ describe("handleLogin", () => {
         method: "POST",
         body: "{invalid",
       }),
-      { store },
+      { store, rateLimit: allowLoginRateLimit },
     );
 
     expect(res.status).toBe(400);
@@ -56,11 +58,30 @@ describe("handleLogin", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: "bukan-email", password: "" }),
       }),
-      { store },
+      { store, rateLimit: allowLoginRateLimit },
     );
 
     expect(res.status).toBe(400);
     expect((await res.json()).error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("returns 429 LOGIN_RATE_LIMITED with Retry-After when throttled", async () => {
+    const store = createInMemoryLoginStore([]);
+    const res = await handleLogin(
+      new Request("http://localhost/api/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: "kresna@bonkuin.id",
+          password: "password123",
+        }),
+      }),
+      { store, rateLimit: async () => 180 },
+    );
+
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("180");
+    expect((await res.json()).error.code).toBe("LOGIN_RATE_LIMITED");
   });
 
   it("returns 401 INVALID_CREDENTIALS for unknown email or wrong password", async () => {
@@ -83,7 +104,7 @@ describe("handleLogin", () => {
           password: "password123",
         }),
       }),
-      { store },
+      { store, rateLimit: allowLoginRateLimit },
     );
     expect(unknownEmailRes.status).toBe(401);
     expect((await unknownEmailRes.json()).error.code).toBe(
@@ -99,7 +120,7 @@ describe("handleLogin", () => {
           password: "wrong-password",
         }),
       }),
-      { store },
+      { store, rateLimit: allowLoginRateLimit },
     );
     expect(wrongPassRes.status).toBe(401);
     expect((await wrongPassRes.json()).error.code).toBe("INVALID_CREDENTIALS");
@@ -116,6 +137,7 @@ describe("handleLogin", () => {
         passwordHash,
       },
     ]);
+    const fixedNow = new Date("2026-12-23T00:00:00.000Z");
 
     const res = await handleLogin(
       new Request("http://localhost/api/login", {
@@ -126,7 +148,7 @@ describe("handleLogin", () => {
           password: "password123",
         }),
       }),
-      { store },
+      { store, rateLimit: allowLoginRateLimit, now: () => fixedNow },
     );
 
     expect(res.status).toBe(200);
@@ -137,11 +159,15 @@ describe("handleLogin", () => {
       email: "kresna@bonkuin.id",
     });
     expect(body.token).toMatch(/^[0-9a-f]{64}$/);
+    expect(body.expires_at).toBe("2027-01-22T00:00:00.000Z");
     expect(body.user.passwordHash).toBeUndefined();
 
     expect(store.issuedTokens.length).toBe(1);
     expect(store.issuedTokens[0].userId).toBe(1);
     expect(store.issuedTokens[0].tokenHash).toBe(hashToken(body.token));
     expect(store.issuedTokens[0].tokenHash).not.toBe(body.token);
+    expect(store.issuedTokens[0].expiresAt?.toISOString()).toBe(
+      "2027-01-22T00:00:00.000Z",
+    );
   });
 });
