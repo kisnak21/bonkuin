@@ -1,6 +1,6 @@
 # Status Proyek Bonkuin
 
-Terakhir diperbarui pada `2026-12-15`, berdasarkan kode dan commit sampai `da741d9`.
+Terakhir diperbarui pada `2026-12-23`, berdasarkan kode sampai `28f6230`. Target saat ini adalah penggunaan pribadi. Persiapan sesi, draft pengeluaran manual, dan signing dijelaskan dalam [panduan rilis pribadi](./PERSONAL_RELEASE.md).
 
 Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebutuhan dan kontrak API, sedangkan [specs](./superpowers/specs/) dan [plans](./superpowers/plans/) menyimpan desain serta rencana tahap awal.
 
@@ -17,6 +17,9 @@ Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebu
 | Pilih tanggal, edit pengeluaran, dan urungkan hapus | Selesai | `a9dec2c` | Verifikasi lokal sudah tercatat, deploy backend dan build mobile baru belum dikonfirmasi |
 | Cache bulanan dan pemulihan draft | Selesai | `816fe96` | Perubahan terakhir belum diuji ulang, build mobile baru belum dikonfirmasi |
 | Riwayat, berbagi ringkasan, dan kategori split bill | Selesai | `da741d9` | Ditinjau melalui kode dan diff, belum dites atau dibuild, deploy belum dikonfirmasi |
+| Sesi pribadi, logout server, pembatas login, dan pembatasan demo | Selesai di repository | `51d44f5` | Migrasi counter login, deploy, dan rotasi password live belum dilakukan |
+| Pemulihan draft dan retry pengeluaran manual | Selesai di repository | `8accd7a` | Ditinjau melalui kode dan diff, tanpa tes atau build |
+| Signing rilis Android dan konfigurasi API HTTPS | Selesai di repository, kunci lokal sudah dibuat | `28f6230`, `51d44f5` | Kunci diabaikan Git, backup kunci dan pembuatan APK belum dilakukan |
 
 Alamat API bawaan mobile adalah `https://bonkuin.vercel.app`. Keterangan deploy MVP berasal dari catatan sesi sebelumnya. Kondisi layanan dan versi yang sedang live tidak diperiksa ulang pada pembaruan ini.
 
@@ -44,7 +47,7 @@ Commit `c3fe637`.
 - [x] Payload berbeda dengan key yang sudah dipakai menerima `409 IDEMPOTENCY_CONFLICT`.
 - [x] Respons simpan hanya menandai draft yang dikirim. Input yang berubah selama request tetap dapat disimpan berikutnya.
 
-ID retry pengeluaran manual mengikuti masa hidup form. ID retry split bill kini ikut dipulihkan melalui draft pada perbaikan 3.
+ID retry split bill dipulihkan melalui draft pada perbaikan 3. Pengeluaran manual kini juga memulihkan identitas retry melalui persiapan rilis pribadi.
 
 ### Perbaikan 2, Tanggal, Edit, dan Urungkan Hapus
 
@@ -79,35 +82,42 @@ Commit `da741d9`.
 
 Riwayat belum menyimpan hubungan tagihan dengan pengeluaran atau penanda porsi pribadi. Karena itu, layar rincian menampilkan semua peserta tanpa menandai `Porsiku` atau status pencatatan pengeluaran.
 
+### Persiapan Rilis Pribadi, 23 Desember 2026
+
+- [x] Token berbatas waktu, termasuk token lama yang sebelumnya tidak memiliki tanggal kedaluwarsa.
+- [x] Logout server idempoten, penanganan gagal logout, dan pembersihan sesi pada `401` tanpa logout berulang.
+- [x] Pembatasan login per email dan IP melalui counter database, beserta SQL penambahan tabel.
+- [x] Tombol demo hanya pada debug, seed dengan password eksplisit, dan CLI rotasi password yang mencabut semua sesi akun terkait.
+- [x] Layar pemuatan sesi pada `AuthInitial`.
+- [x] Draft pengeluaran manual terenkripsi dengan key retry, tanggal tetap, dan konfirmasi penyimpanan lokal sebelum request dikirim.
+- [x] Signing Android khusus rilis, validasi ketersediaan kunci, dan pembuatan kunci lokal yang diabaikan Git.
+- [x] Validasi HTTPS untuk API pada build release, batas ukuran JSON, dan respons JSON `no-store`.
+
+Perubahan ini hanya ditinjau melalui kode dan diff. Tes, analyze, build, migrasi, dan deploy tetap tidak dijalankan.
+
 ## Belum Diterapkan atau Belum Dikonfirmasi
 
 Bagian ini berisi pekerjaan penerapan, terpisah dari implementasi yang sudah selesai.
 
-- [ ] Konfirmasi penerapan [SQL tabel idempotensi](../backend/sql/001_idempotency_requests.sql) pada database tujuan. Skema repository kini memiliki enam tabel, sedangkan catatan deploy MVP hanya mencakup lima tabel awal.
-- [ ] Deploy backend yang mencakup idempotensi, edit pengeluaran, riwayat split bill, dan kategori porsi pribadi.
-- [ ] Buat dan distribusikan build mobile yang mencakup perbaikan 1 sampai 4.
+- [ ] Konfirmasi penerapan [SQL tabel idempotensi](../backend/sql/001_idempotency_requests.sql) dan [SQL counter login](../backend/sql/002_login_rate_limits.sql) pada database tujuan. Skema repository kini memiliki tujuh tabel, sedangkan catatan deploy MVP hanya mencakup lima tabel awal.
+- [ ] Deploy backend yang mencakup idempotensi, edit pengeluaran, riwayat split bill, kategori porsi pribadi, serta sesi dan pembatas login.
+- [ ] Buat dan pasang APK pribadi yang mencakup seluruh perbaikan, setelah backup kunci signing lokal.
+- [ ] Rotasi password akun lama melalui CLI yang disediakan, setelah kredensial dan database tujuan ditetapkan.
 - [ ] Konfirmasi penggunaan fitur terbaru pada lingkungan tujuan setelah penerapan.
-- [ ] Verifikasi perubahan terakhir cache/draft dan fitur perbaikan 4 ketika pengguna mengizinkan pengujian kembali.
+- [ ] Verifikasi perubahan terakhir cache/draft, fitur perbaikan 4, dan persiapan rilis pribadi ketika pengguna mengizinkan pengujian kembali.
 
 Urutan penerapan adalah skema database, backend, lalu build mobile. Perbaikan 4 memakai tabel split bill yang sudah ada dan tidak menambah migrasi tersendiri. Tidak ada push, migrasi, deploy, atau distribusi build yang dilakukan dalam rangkaian perbaikan 1 sampai 4 ini.
 
 ## Belum Dikerjakan
 
-### Sesi dan Rilis
-
-- [ ] Batasi tombol `Isi akun demo` pada build pengembangan. [Form login](../mobile/lib/features/auth/widgets/login_form.dart) masih menampilkannya tanpa pemeriksaan mode build.
-- [ ] Rotasi kredensial seed sebelum pemakaian produksi. Nilai default masih ada dalam seed dan fake repository, sedangkan status rotasi akun live belum dikonfirmasi.
-- [ ] Tambahkan revokasi token melalui endpoint logout. [Logout remote](../mobile/lib/data/repositories/remote/remote_auth_repository.dart) saat ini hanya membersihkan penyimpanan perangkat.
-- [ ] Terapkan masa berlaku token saat login. [Penerbitan token](../backend/src/lib/login-handler.ts) masih memakai `expiresAt: null`, walaupun pemeriksaan tanggal kedaluwarsa sudah tersedia pada autentikasi backend.
-- [ ] Batasi percobaan login gagal. Rate limit belum tersedia pada handler login.
-- [ ] Konfigurasikan signing Android untuk rilis. [Konfigurasi release](../mobile/android/app/build.gradle.kts) masih menggunakan debug signing.
-
 ### Pengalaman Pengguna dan Operasional
 
-- [ ] Tampilkan layar pemuatan sesi pada `AuthInitial` agar login tidak sempat muncul saat sesi lokal sedang dibaca.
 - [ ] Tambahkan pemilih bulan/tahun langsung dan pintasan ke bulan berjalan. Saat ini Beranda menyediakan tombol bulan sebelumnya/berikutnya.
 - [ ] Tinjau transisi total saat header dipasang ulang atau berpindah bulan. [Header total](../mobile/lib/features/home/widgets/monthly_summary_header.dart) masih membuat `IntTween(begin: 0, end: monthTotal)`.
 - [ ] Siapkan dan dokumentasikan logging serta alert error Vercel. Konfigurasi layanan live belum dikonfirmasi ulang.
+- [ ] Tambahkan ekspor CSV pengeluaran dan prosedur backup/pemulihan database.
+
+Pendaftaran akun publik, pemulihan akun mandiri, dan persiapan listing toko aplikasi belum masuk target penggunaan pribadi ini.
 
 Pembaruan README mobile sudah selesai dalam pembaruan dokumentasi ini.
 
@@ -123,3 +133,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | Perbaikan 2 | 62 tes backend, 100 tes Flutter, typecheck, lint, analyze, dan build backend | Commit `a9dec2c` |
 | Perbaikan 3 | Rangkaian 114 tes Flutter sempat lulus sebelum revisi terakhir pengurutan penulisan | Revisi terakhir pada commit `816fe96` belum diuji ulang setelah pengguna menghentikan tes |
 | Perbaikan 4 | Peninjauan kode dan diff | Tidak menjalankan tes, analyze, atau build sesuai arahan pengguna |
+| Persiapan rilis pribadi | Peninjauan kode dan diff, kunci signing lokal dibuat | Tidak menjalankan tes, analyze, build, migrasi, atau deploy |

@@ -16,11 +16,13 @@
 * **In scope:** Login berbasis Bearer token, catat pengeluaran dengan pilihan tanggal, edit pengeluaran, riwayat transaksi bulanan, hapus transaksi dengan gestur geser dan opsi urungkan, kalkulator *split bill* proporsional, simpan porsi pribadi dengan pilihan kategori, riwayat split bill, serta salin dan bagikan ringkasan per orang.
 * **Out of scope:** Multi-mata uang, OCR struk otomatis, sinkronisasi rekening bank, upload foto struk, *dark/light theme switcher*, halaman web dashboard.
 
-### Status Implementasi per 15 Desember 2026
+### Status Implementasi per 23 Desember 2026
 
 MVP dan empat kelompok perbaikan sudah diimplementasikan sampai commit `da741d9`, meliputi idempotensi, tanggal/edit/urungkan hapus, cache/draft, serta riwayat/berbagi/kategori split bill. Penerapan skema idempotensi, deploy backend terbaru, dan build mobile baru belum dikonfirmasi.
 
 Pekerjaan sesi, rilis, dan UX yang belum selesai dicatat dalam [STATUS.md](./docs/STATUS.md). Perubahan terakhir cache/draft serta perbaikan riwayat belum diuji ulang karena pengguna menghentikan pengujian. Catatan verifikasi MVP tidak berlaku otomatis untuk implementasi terbaru.
+
+Target saat ini adalah penggunaan pribadi. Sesi berbatas waktu, logout server, pembatas login, draft pengeluaran manual, dan konfigurasi signing sudah diimplementasikan. Langkah migrasi, rotasi password akun lama, dan signing lokal dijelaskan dalam [panduan rilis pribadi](./docs/PERSONAL_RELEASE.md). Perubahan ini belum dites, dibuild, atau dideploy.
 
 ## 2. Arsitektur & Konfigurasi Teknis
 
@@ -59,6 +61,7 @@ Pekerjaan sesi, rilis, dan UX yang belum selesai dicatat dalam [STATUS.md](./doc
 1. **`LoginScreen`**
    * Input email dan password ringkas + tombol masuk.
    * Bearer token disimpan aman di perangkat (`flutter_secure_storage`) dan langsung mengarahkan ke `HomeScreen`.
+   * Saat sesi lokal dibaca, aplikasi menampilkan pemuatan. Tombol demo hanya tersedia pada debug. Logout mencabut token server sebelum membersihkan sesi perangkat; kegagalan jaringan mempertahankan sesi dan menampilkan pesan coba lagi.
 2. **`HomeScreen`**
    * Header ringkasan total pengeluaran bulan berjalan (rata kiri, angka besar tabular) dengan pemilih bulan (`YYYY-MM`).
    * Dua tombol aksi cepat dengan lebar asimetris: `+ Catat` (lebih lebar, aksen `#38BDF8`) dan `Split Bill` (sekunder, border `#E2E8F0`).
@@ -71,6 +74,7 @@ Pekerjaan sesi, rilis, dan UX yang belum selesai dicatat dalam [STATUS.md](./doc
    * Chip kategori horizontal: `Makan`, `Ngopi`, `Transport`, `Lainnya`.
    * Field catatan opsional dan tombol `Simpan`.
    * Pemilih tanggal, dengan tanggal hari ini sebagai nilai awal. Saat dibuka dari transaksi, form terisi data lama dan menyimpan perubahan pada ID transaksi yang sama.
+   * Draft pengeluaran baru memulihkan nominal, kategori, catatan, tanggal, dan key retry. Identitas request tersimpan sebelum pengiriman agar membuka ulang form dapat melanjutkan penyimpanan yang belum terkonfirmasi. Draft baru dipisahkan dari form edit.
 4. **`SplitBillScreen`**
    * Judul tagihan (opsional), daftar nama teman (tandai satu orang sebagai porsi sendiri), daftar item (`nama`, `harga`, dan siapa saja yang ikut item tersebut).
    * Input `Pajak (%)` dan `Ongkir (Rp)`.
@@ -136,9 +140,17 @@ Pekerjaan sesi, rilis, dan UX yang belum selesai dicatat dalam [STATUS.md](./doc
   * `createdAt` -> `created_at` (`timestamp`, defaultNow)
   * Penambahan pada database MVP tersedia dalam [001_idempotency_requests.sql](./backend/sql/001_idempotency_requests.sql). Penerapan produksi belum dikonfirmasi.
 
+* `login_rate_limits`:
+  * `key` (`text`, primary key), identitas bucket email atau IP yang telah di-hash.
+  * `attempts` (`integer`, not null)
+  * `resetsAt` -> `resets_at` (`timestamptz`, not null, indexed)
+  * Migrasi tersedia dalam [002_login_rate_limits.sql](./backend/sql/002_login_rate_limits.sql).
+
 ## 6. Kontrak REST API (`backend/src/app/api/**`)
 
 Endpoint berikut sudah diimplementasikan di repository. Status deploy dan verifikasinya mengikuti [STATUS.md](./docs/STATUS.md).
+
+Respons JSON memakai `Cache-Control: no-store`. Batas JSON adalah `4 MiB`, dengan batas login `4 KiB`; pelanggaran menerima `413 PAYLOAD_TOO_LARGE`.
 
 `POST /api/expenses` dan `POST /api/split-bills` mendukung header opsional `Idempotency-Key` berupa `1..128` karakter `A-Z`, `a-z`, angka, titik, garis bawah, titik dua, atau tanda hubung. Key yang sama dengan payload tervalidasi yang sama mengembalikan respons simpan terdahulu dengan status `201`. Payload berbeda menerima `409 IDEMPOTENCY_CONFLICT`, sedangkan key tidak valid menerima `400 INVALID_IDEMPOTENCY_KEY`. Klien lama tanpa header tetap didukung.
 
@@ -147,7 +159,11 @@ Endpoint berikut sudah diimplementasikan di repository. Status deploy dan verifi
 
 * `POST /api/login` (`src/app/api/login/route.ts`)
   * Request: `{ "email": "...", "password": "..." }`
-  * Response `200`: `{ "token": "...", "user": { "id": 1, "name": "...", "email": "..." } }`
+  * Response `200`: `{ "token": "...", "expires_at": "...", "user": { "id": 1, "name": "...", "email": "..." } }`
+  * Token berlaku `30` hari secara default, diatur melalui `SESSION_TTL_DAYS` (`1..90`). Token lama tanpa expiry mengikuti batas tersebut sejak pembuatannya.
+  * Login dibatasi menjadi `10` percobaan per email dan `30` per IP dalam jendela `15` menit. Respons `429 LOGIN_RATE_LIMITED` menyertakan `Retry-After`. Di luar Vercel, bucket IP bersama digunakan sampai ada integrasi proxy tepercaya.
+* `POST /api/logout`
+  * Menerima Bearer token dan menghapus token tersebut. Respons `204` juga berlaku untuk token yang sudah kedaluwarsa atau dicabut. Header Bearer yang tidak tersedia/tidak valid menerima `401`.
 * `GET /api/expenses?month=YYYY-MM` (`src/app/api/expenses/route.ts`)
   * Response `200`: `{ "month": "2026-12", "month_total": 1250000, "items": [...] }`
 * `POST /api/expenses` (`src/app/api/expenses/route.ts`)

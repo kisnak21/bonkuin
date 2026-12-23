@@ -4,17 +4,20 @@ Aplikasi Flutter untuk mencatat pengeluaran harian, melihat laporan bulanan, dan
 
 ## Status Implementasi
 
-Status per `2026-12-15`, sampai commit `da741d9`.
+Status per `2026-12-23`, mencakup persiapan APK pribadi.
 
-- [x] Login dan penyimpanan sesi aman, logout lokal, serta penanganan respons `401`.
+- [x] Login dan penyimpanan sesi aman, logout server, serta penanganan respons `401`.
+- [x] Layar pemuatan sesi dan tombol demo hanya pada debug.
 - [x] Beranda dengan navigasi bulan, transaksi per tanggal, dan laporan kategori bulanan.
 - [x] Tambah dan edit pengeluaran, kategori, catatan, dan pemilih tanggal.
 - [x] Geser hapus dengan waktu `5` detik untuk `Urungkan`.
+- [x] Draft pengeluaran baru dan pemulihan identitas request yang belum terkonfirmasi.
 - [x] Cache bulanan terenkripsi per akun dan URL API, dengan data terakhir tetap tampil saat refresh gagal.
 - [x] Split bill per item, peserta, pajak, ongkir, dan opsi menyimpan porsi pribadi.
 - [x] Pemulihan draft split bill beserta key retry, tanggal percobaan pertama, dan kategori porsi pribadi.
 - [x] Riwayat serta rincian tagihan tersimpan, pagination, refresh, dan retry.
 - [x] Salin dan bagikan ringkasan per orang melalui menu berbagi perangkat dengan `share_plus`.
+- [x] Konfigurasi signing rilis khusus, kunci lokal yang diabaikan Git, dan API HTTPS pada release.
 
 Implementasi terbaru memerlukan backend yang telah diperbarui dan build mobile baru. Perubahan terakhir cache/draft serta fitur riwayat, berbagi, dan kategori belum menjalani tes atau build terbaru karena pengujian dihentikan atas arahan pengguna. Riwayat build dan pemeriksaan emulator untuk MVP tercatat terpisah dalam [status proyek](../docs/STATUS.md).
 
@@ -46,11 +49,8 @@ Riwayat mengambil tagihan dari server dan belum menyimpan relasi ke pengeluaran 
 
 ## Belum Selesai
 
-- [ ] Layar pemuatan sesi sebelum memilih tampilan login atau Beranda.
 - [ ] Pemilih bulan/tahun langsung dan pintasan kembali ke bulan berjalan.
 - [ ] Peninjauan transisi angka total saat header dipasang ulang atau berpindah bulan.
-- [ ] Pembatasan tombol demo untuk build pengembangan.
-- [ ] Signing Android rilis dengan konfigurasi khusus rilis.
 - [ ] Build baru dan konfirmasi penerapan fitur terbaru. Verifikasi yang tertunda menunggu arahan pengguna.
 
-Revokasi token, penerbitan token dengan masa berlaku, dan pembatasan percobaan login juga masih memerlukan implementasi backend. Daftar lengkap ada di [status proyek](../docs/STATUS.md).
+Backend sudah mengimplementasikan revokasi token, masa berlaku, dan pembatas login. Penerapannya masih memerlukan migrasi dan deploy. Backup kunci lokal serta langkah rotasi password dijelaskan dalam [panduan rilis pribadi](../docs/PERSONAL_RELEASE.md).

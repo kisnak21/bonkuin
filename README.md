@@ -7,9 +7,10 @@ Aplikasi mobile pribadi berbahasa Indonesia untuk mencatat pengeluaran dan mengh
 - [Status proyek](./docs/STATUS.md) mencatat fitur selesai, pekerjaan yang belum dikerjakan, serta penerapan dan verifikasi yang masih tertunda.
 - [PRD](./prd.md) menjelaskan kebutuhan produk, skema database, dan kontrak API.
 - [README mobile](./mobile/README.md) menjelaskan fitur dan cara menjalankan aplikasi.
+- [Panduan rilis pribadi](./docs/PERSONAL_RELEASE.md) menjelaskan migrasi, rotasi password, signing lokal, dan pembuatan APK.
 - [Desain awal](./docs/superpowers/specs/) dan [rencana implementasi awal](./docs/superpowers/plans/) menjadi arsip tahap MVP.
 
-## Status per 15 Desember 2026
+## Status per 23 Desember 2026
 
 | Bagian | Status implementasi | Commit |
 | --- | --- | --- |
@@ -20,10 +21,13 @@ Aplikasi mobile pribadi berbahasa Indonesia untuk mencatat pengeluaran dan mengh
 | Pilih tanggal, edit, dan urungkan hapus | Selesai di repository | `a9dec2c` |
 | Cache bulanan dan pemulihan draft | Selesai di repository | `816fe96` |
 | Riwayat split bill, berbagi, dan kategori porsi pribadi | Selesai di repository | `da741d9` |
+| Sesi berbatas waktu, logout server, pembatas login, dan demo hanya pada debug | Selesai di repository | `51d44f5` |
+| Draft pengeluaran manual dengan identitas retry | Selesai di repository | `8accd7a` |
+| Signing Android khusus rilis dan HTTPS | Konfigurasi selesai, kunci lokal sudah dibuat | `28f6230`, `51d44f5` |
 
 Perbaikan terbaru masih memerlukan konfirmasi penerapan skema idempotensi, deploy backend, dan build mobile baru. Perubahan terakhir cache/draft dan fitur riwayat belum diuji ulang. Pengujian dihentikan atas arahan pengguna.
 
-Pekerjaan yang belum diimplementasikan mencakup revokasi dan masa berlaku token, pembatasan percobaan login, pembatasan tombol demo, signing rilis Android, layar pemuatan sesi, pemilih bulan langsung, serta logging dan alert error. Rinciannya ada di [status proyek](./docs/STATUS.md).
+Pekerjaan yang belum diimplementasikan mencakup ekspor data, prosedur backup/pemulihan, pemilih bulan langsung, serta monitoring error. Migrasi, deploy backend, rotasi password lama, backup kunci, dan build APK pribadi masih perlu dilakukan. Rinciannya ada di [status proyek](./docs/STATUS.md).
 
 ## Menjalankan Backend
 
@@ -47,4 +51,4 @@ flutter run
 
 Alamat API bawaan adalah `https://bonkuin.vercel.app`. Gunakan `--dart-define=BONKUIN_API_URL=...` untuk memilih lingkungan lain, seperti dijelaskan dalam [README mobile](./mobile/README.md).
 
-Akun demo hasil seed tersedia melalui tombol `Isi akun demo`. Pembatasan tombol demo dan rotasi kredensial masih tercatat sebagai pekerjaan rilis yang belum selesai.
+Seed membutuhkan `SEED_USER_PASSWORD` eksplisit sepanjang `12..256` karakter. Tombol `Isi akun demo` hanya muncul pada debug dan memakai nilai fake pengembangan. Untuk akun pribadi, gunakan kredensial yang ditetapkan pada database tujuan.
