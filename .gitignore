@@ -19,3 +19,8 @@ out/
 
 # Test coverage
 coverage/
+
+# Private encrypted database archives and their local keys
+.backups/
+*.bonkuin-backup
+*.bonkuin-key

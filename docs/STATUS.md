@@ -122,6 +122,18 @@ Perubahan konfirmasi ditinjau melalui kode dan diff, tanpa tes atau build baru.
 
 Ekspor tidak tersedia selama jendela Urungkan masih aktif. Rincian format ada dalam [panduan ekspor dan backup](./EXPORT_AND_BACKUP.md). Kode dan diff ditinjau tanpa tes atau build baru.
 
+### Backup Data Server
+
+- [x] CLI `db:backup` membuat snapshot konsisten akun, pengeluaran, split bill, item, dan request idempotensi.
+- [x] Arsip terenkripsi AES-256-GCM dengan kunci lokal terpisah, serta pencegahan menimpa file dan pengecualian arsip/kunci dari Git.
+- [x] CLI `db:backup-info` membaca informasi arsip tanpa mencetak isi pribadi atau menghubungi database.
+- [x] CLI `db:restore-backup` disediakan untuk target terpisah dengan seluruh tabel kosong, insert transaksional, dan pemulihan sequence ID.
+- [x] Backup pertama dibuat dan dibuka kembali: 1 akun, 5 pengeluaran, 1 split bill, dan 2 item.
+- [ ] Verifikasi pemulihan ke database kosong terpisah. Pemulihan belum dijalankan.
+- [ ] Salin arsip dan kunci ke penyimpanan aman di luar komputer, pada tempat yang terpisah.
+
+Pemakaian, cakupan, batas ukuran, dan prosedur pemulihan tersedia di [panduan ekspor dan backup](./EXPORT_AND_BACKUP.md). Tidak menjalankan tes otomatis atau build pada perubahan ini.
+
 ## Penerapan yang Dilaporkan Selesai
 
 - [x] Migrasi database dilaporkan selesai oleh pengguna setelah perbaikan build Windows.
@@ -147,7 +159,6 @@ Urutan penerapan adalah skema database, backend, lalu build mobile. Perbaikan 4 
 - [ ] Tambahkan pemilih bulan/tahun langsung dan pintasan ke bulan berjalan. Saat ini Beranda menyediakan tombol bulan sebelumnya/berikutnya.
 - [ ] Tinjau transisi total saat header dipasang ulang atau berpindah bulan. [Header total](../mobile/lib/features/home/widgets/monthly_summary_header.dart) masih membuat `IntTween(begin: 0, end: monthTotal)`.
 - [ ] Siapkan dan dokumentasikan logging serta alert error Vercel. Konfigurasi layanan live belum dikonfirmasi ulang.
-- [ ] Tambahkan backup/pemulihan database. Ekspor CSV bulanan sudah diimplementasikan.
 
 Pendaftaran akun publik, pemulihan akun mandiri, dan persiapan listing toko aplikasi belum masuk target penggunaan pribadi ini.
 
@@ -167,3 +178,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | Perbaikan 4 | Peninjauan kode dan diff | Tidak menjalankan tes, analyze, atau build sesuai arahan pengguna |
 | Persiapan rilis pribadi | Peninjauan kode dan diff, kunci signing lokal dibuat | Tidak menjalankan tes, analyze, build, migrasi, atau deploy |
 | Perbaikan build Windows | Build debug, pemasangan, startup Flutter, dan proses/aktivitas Android terkonfirmasi | Emulator Android 16/API 36, tanpa tes otomatis atau build release |
+| CSV dan backup | Peninjauan kode/diff CSV; backup nyata dibuat dan arsip berhasil dibuka | Pemilih simpan/bagikan CSV dan pemulihan database belum diverifikasi lewat runtime; tanpa tes otomatis atau build baru |

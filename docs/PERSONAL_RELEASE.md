@@ -55,6 +55,6 @@ Perintah build di atas belum dijalankan. Jika APK debug dengan application ID ya
 
 ## Pekerjaan Lanjutan
 
-Ekspor CSV bulanan sudah ditambahkan dan dijelaskan dalam [panduan ekspor dan backup](./EXPORT_AND_BACKUP.md). Backup/pemulihan database, monitoring error produksi, dan pemilih bulan langsung menjadi pekerjaan berikutnya. Pendaftaran akun publik serta persiapan listing toko aplikasi berada di luar target penggunaan pribadi saat ini. Daftar lengkap ada pada [STATUS.md](./STATUS.md).
+Ekspor CSV bulanan dan CLI backup/pemulihan data server sudah ditambahkan. Backup pertama telah dibuat dan dibuka kembali, sedangkan pemulihan ke database lain belum dijalankan. Langkah pemakaian serta cakupannya ada pada [panduan ekspor dan backup](./EXPORT_AND_BACKUP.md). Monitoring error produksi dan pemilih bulan langsung menjadi pekerjaan berikutnya. Pendaftaran akun publik serta persiapan listing toko aplikasi berada di luar target penggunaan pribadi saat ini. Daftar lengkap ada pada [STATUS.md](./STATUS.md).
 
 Referensi implementasi signing mengikuti [panduan Flutter](https://docs.flutter.dev/deployment/android). Perlakuan header IP mengikuti [dokumentasi request headers Vercel](https://vercel.com/docs/headers/request-headers).

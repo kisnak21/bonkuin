@@ -188,7 +188,11 @@ Respons JSON memakai `Cache-Control: no-store`. Batas JSON adalah `4 MiB`, denga
   * Wajib Bearer token dan kepemilikan tagihan. Response `200` berisi `split_bill`, `items` dengan peserta, dan `per_person`. `saved_expense` bernilai `null` karena riwayat tidak menyimpan relasi ke pengeluaran.
   * `404` untuk ID yang hilang atau milik pengguna lain, `400` untuk ID tidak valid, serta `422 DETAIL_UNAVAILABLE` jika rincian lama tidak dapat direkonstruksi sesuai total tersimpan.
 
-## 7. Kriteria Penerimaan & Aturan Kerja AI Agent
+## 7. Backup dan Pemulihan Data
+
+Backup data server tersedia melalui CLI `db:backup`, `db:backup-info`, dan `db:restore-backup`. Snapshot akun, pengeluaran, split bill, item, serta riwayat idempotensi diambil dalam transaksi read-only yang konsisten, dikompresi dan dienkripsi dengan kunci lokal terpisah. Pemulihan mempertahankan ID dan sequence, hanya menerima target berbeda dengan seluruh tabel aplikasi kosong, dan tidak memulihkan token sesi. Rincian format dan operasi terdapat pada [panduan ekspor dan backup](./docs/EXPORT_AND_BACKUP.md). Backup nyata sudah dibuat dan dibaca kembali; pemulihan ke target belum dijalankan.
+
+## 8. Kriteria Penerimaan & Aturan Kerja AI Agent
 
 1. Kerjakan bertahap:
    * Tahap 1 (`mobile/`): Buat `lib/theme/app_tokens.dart`, `lib/utils/split_calculator.dart` (beserta unit test pembagian & pembulatan Rupiah), dan 4 layar Flutter dengan data dummy sampai animasi terasa halus.

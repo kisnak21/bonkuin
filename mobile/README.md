@@ -54,6 +54,10 @@ Pastikan API tujuan memiliki skema dan endpoint yang sesuai. Login membutuhkan a
 
 Format CSV, cakupan snapshot, dan batas ukuran file dijelaskan dalam [panduan ekspor dan backup](../docs/EXPORT_AND_BACKUP.md). Ekspor tidak tersedia saat daftar kosong atau masih ada penghapusan yang dapat diurungkan.
 
+Ekspor CSV menambah plugin native `file_picker`. Setelah memperbarui dependency, hentikan aplikasi lalu jalankan ulang dengan `flutter run`; hot reload saja tidak mendaftarkan plugin native baru.
+
+Backup data server dijalankan melalui CLI backend. Draft dan cache lokal perangkat tidak ikut dicadangkan. Simpan draft penting ke server sebelum berganti perangkat atau instalasi aplikasi.
+
 Sesi dan data lokal menggunakan `FlutterSecureStorage`. Cache bulanan dan draft dipisahkan berdasarkan akun serta URL API. Cache mempertahankan data yang sudah dimuat saat koneksi gagal. Penyimpanan pengeluaran dan tagihan tetap membutuhkan respons server, dengan identitas retry untuk mencegah pencatatan ganda.
 
 Riwayat mengambil tagihan dari server dan belum menyimpan relasi ke pengeluaran atau penanda porsi pribadi. Ringkasan tagihan lama menampilkan semua peserta tanpa label `Porsiku`.

@@ -12,6 +12,65 @@ Ekspor mengambil salinan daftar yang sedang tampil saat panel dibuka. Data terak
 
 Ekspor tidak tersedia saat daftar kosong atau masih ada penghapusan yang dapat diurungkan. Ukuran file dari perangkat dibatasi `10 MiB`. Membatalkan pemilih lokasi tidak mengubah transaksi. Ekspor ini tidak mengirim permintaan simpan, edit, atau hapus ke backend.
 
-CSV hanya berisi pengeluaran bulan terpilih. Format backup dan prosedur pemulihan database disiapkan terpisah.
+CSV hanya berisi pengeluaran bulan terpilih. Backup data server dijelaskan di bawah.
 
 Implementasi CSV ditinjau melalui kode dan diff, tanpa tes, analyze, atau build baru.
+
+## Backup Data Server
+
+Backup dijalankan melalui CLI backend oleh pemilik database. Koneksi PostgreSQL dan kunci enkripsi tetap berada di lingkungan backend, tanpa menambah akses seluruh database pada aplikasi mobile.
+
+Arsip versi 1 mencakup seluruh baris aplikasi pada tabel `users`, `expenses`, `split_bills`, `split_bill_items`, dan `idempotency_requests`. Akun mencakup hash password agar dapat dipulihkan. Token sesi dan counter login tidak dicadangkan. Draft yang belum dikirim dan cache perangkat tetap berada pada perangkat.
+
+Semua tabel dibaca dalam satu transaksi `REPEATABLE READ READ ONLY` agar salinan konsisten saat aplikasi sedang dipakai. Batasnya `100.000` baris per tabel dan `64 MiB` JSON sebelum kompresi. Pelampauan batas menghentikan pembuatan arsip; data tidak dipotong diam-diam.
+
+Data dikompresi dengan gzip lalu dienkripsi memakai AES-256-GCM dari `node:crypto`, dengan nonce baru per arsip dan kunci acak 32 byte. File arsip berekstensi `.bonkuin-backup`. Kunci disimpan sebagai file `.bonkuin-key`; nilai kunci tidak dicetak. Direktori `.backups/`, arsip, dan file kunci diabaikan Git.
+
+### Membuat Backup
+
+Isi `DATABASE_URL_UNPOOLED` atau `DATABASE_URL` dalam `backend/.env.local`. URL direct diprioritaskan. Dari root repository:
+
+```powershell
+Set-Location backend
+bun --env-file=.env.local run db:backup
+```
+
+Secara default, arsip baru dibuat di `.backups/` pada root repository dan kunci dibuat sekali pada `.backups/database.bonkuin-key`. Nama arsip berisi waktu UTC dan akhiran acak. File yang sudah ada tidak ditimpa. Output hanya menampilkan lokasi, versi, waktu, dan jumlah baris per tabel.
+
+Lokasi dapat diatur dengan `--output` dan `--key`, atau `BACKUP_KEY_FILE` untuk kunci:
+
+```powershell
+bun --env-file=.env.local run db:backup --output ../.backups/salinan.bonkuin-backup --key ../.backups/database.bonkuin-key
+```
+
+Simpan salinan arsip di luar komputer ini dan simpan salinan kuncinya pada tempat aman yang terpisah. Jangan mengganti kunci lama bila masih membutuhkan arsip yang memakai kunci tersebut. Tanpa kunci yang sesuai, arsip tidak dapat dipulihkan.
+
+### Membaca Informasi Arsip
+
+```powershell
+bun run db:backup-info --file ../.backups/NAMA-ARSIP.bonkuin-backup
+```
+
+Perintah ini membuka dan memvalidasi arsip lokal tanpa koneksi database. Tambahkan `--key PATH-KUNCI` jika kunci berada di lokasi lain. Isinya tidak dicetak; output hanya berisi versi, waktu, dan jumlah baris.
+
+### Memulihkan ke Database Kosong
+
+1. Siapkan database pemulihan terpisah. Terapkan skema Drizzle saat ini beserta tabel idempotensi dan counter login. Jangan jalankan seed atau aplikasi pada target sebelum pemulihan.
+2. Isi `RESTORE_DATABASE_URL` dalam environment lokal dengan URL target. Biarkan URL sumber tetap tersedia agar pemeriksaan sumber/target dapat bekerja. Target yang sama dengan sumber yang dikonfigurasi ditolak, termasuk alias pooled/direct Neon.
+3. Jalankan dari `backend/` dengan arsip dan kunci yang sesuai:
+
+```powershell
+bun --env-file=.env.local run db:restore-backup --file ../.backups/NAMA-ARSIP.bonkuin-backup
+```
+
+Pemulihan memvalidasi enkripsi, versi, dan tipe data sebelum menghubungi target. Tabel target dikunci dan seluruh tujuh tabel aplikasi harus kosong. Data dimasukkan berurutan dalam satu transaksi, mempertahankan ID serta riwayat idempotensi. Posisi sequence asli ikut dicadangkan agar transaksi berikutnya tidak memakai ID yang pernah digunakan lalu dihapus. Tidak tersedia opsi menimpa atau menghapus data target.
+
+Sesudah pemulihan, arahkan backend ke database yang dipulihkan dan masuk kembali. Password mengikuti snapshot; gunakan CLI rotasi password yang sudah tersedia jika perlu menggantinya. Token sesi lama tidak dipulihkan. Arahkan lingkungan pemulihan ke URL API terpisah saat memeriksa hasil agar cache/draft perangkat produksi tetap terpisah.
+
+### Pemakaian dan Status Verifikasi
+
+Backup bersifat manual. Buat arsip sebelum migrasi/perubahan besar dan salin berkala ke media lain. Tidak ada penghapusan otomatis arsip lama atau penjadwalan baru.
+
+Backup pertama berhasil dibuat pada `2026-12-23` dan dibuka kembali melalui `db:backup-info`: `1` akun, `5` pengeluaran, `1` split bill, `2` item, dan `0` request idempotensi. Nilai kredensial dan isi catatan tidak ditampilkan. Pemulihan ke database target belum dijalankan; prosedur tersebut baru ditinjau melalui kode. Tes otomatis, analyze, dan build tidak dijalankan.
+
+Format ini adalah backup data aplikasi pada skema Bonkuin saat ini. Pengaturan layanan Neon, role/izin PostgreSQL, objek database lain, environment deployment, kunci signing APK, dan data lokal perangkat tidak termasuk dalam arsip ini.

@@ -8,7 +8,7 @@ Aplikasi mobile pribadi berbahasa Indonesia untuk mencatat pengeluaran dan mengh
 - [PRD](./prd.md) menjelaskan kebutuhan produk, skema database, dan kontrak API.
 - [README mobile](./mobile/README.md) menjelaskan fitur dan cara menjalankan aplikasi.
 - [Panduan rilis pribadi](./docs/PERSONAL_RELEASE.md) menjelaskan migrasi, rotasi password, signing lokal, dan pembuatan APK.
-- [Ekspor dan backup](./docs/EXPORT_AND_BACKUP.md) menjelaskan file CSV bulanan dan cakupan data ekspor.
+- [Ekspor dan backup](./docs/EXPORT_AND_BACKUP.md) menjelaskan CSV bulanan, backup data server terenkripsi, dan pemulihan ke database kosong.
 - [Desain awal](./docs/superpowers/specs/) dan [rencana implementasi awal](./docs/superpowers/plans/) menjadi arsip tahap MVP.
 
 ## Status per 23 Desember 2026
@@ -28,7 +28,7 @@ Aplikasi mobile pribadi berbahasa Indonesia untuk mencatat pengeluaran dan mengh
 
 Perbaikan terbaru masih memerlukan konfirmasi penerapan skema database, deploy backend, dan build APK release pribadi. Build debug, pemasangan, dan startup pada emulator Android 16 berhasil diperiksa pada `2026-12-23`. Tes otomatis serta alur fitur terbaru belum diperiksa ulang.
 
-Konfirmasi hapus transaksi dan ekspor CSV bulanan sudah ditambahkan. Migrasi database dan pergantian password dilaporkan selesai oleh pengguna. Deploy backend, backup kunci, dan build APK release pribadi masih perlu dikonfirmasi. Pekerjaan lanjutan mencakup backup/pemulihan database, pemilih bulan langsung, serta monitoring error. Rinciannya ada di [status proyek](./docs/STATUS.md).
+Konfirmasi hapus transaksi, ekspor CSV bulanan, serta CLI backup/pemulihan sudah ditambahkan. Backup pertama berhasil dibuat dan dibuka kembali. Migrasi database dan pergantian password dilaporkan selesai oleh pengguna. Deploy backend, backup kunci ke tempat aman, build APK release pribadi, dan verifikasi pemulihan masih perlu dikonfirmasi. Pekerjaan lanjutan mencakup pemilih bulan langsung serta monitoring error. Rinciannya ada di [status proyek](./docs/STATUS.md).
 
 ## Menjalankan Backend
 
