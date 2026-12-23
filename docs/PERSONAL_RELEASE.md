@@ -4,6 +4,8 @@ Diperbarui pada `2026-12-23`. Target saat ini adalah APK untuk penggunaan pribad
 
 Commit terkait adalah `51d44f5` untuk sesi dan pembatas login, `8accd7a` untuk pemulihan pengeluaran manual, serta `28f6230` untuk konfigurasi signing.
 
+Pemeriksaan debugging lanjutan pada `2026-12-23` berhasil menjalankan build debug, memasang APK, dan membuka aplikasi pada emulator Android 16 setelah perbaikan cache Kotlin. Pemeriksaan ini tidak menjalankan tes otomatis, build release, migrasi, atau deploy, dan tidak memverifikasi alur backend terbaru.
+
 ## Perilaku yang Berubah
 
 - Token baru berlaku `30` hari. `SESSION_TTL_DAYS` menerima bilangan bulat `1..90`. Token lama dengan `expires_at = null` mengikuti batas yang sama sejak waktu pembuatannya.

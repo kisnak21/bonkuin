@@ -19,7 +19,7 @@ Status per `2026-12-23`, mencakup persiapan APK pribadi.
 - [x] Salin dan bagikan ringkasan per orang melalui menu berbagi perangkat dengan `share_plus`.
 - [x] Konfigurasi signing rilis khusus, kunci lokal yang diabaikan Git, dan API HTTPS pada release.
 
-Implementasi terbaru memerlukan backend yang telah diperbarui dan build mobile baru. Perubahan terakhir cache/draft serta fitur riwayat, berbagi, dan kategori belum menjalani tes atau build terbaru karena pengujian dihentikan atas arahan pengguna. Riwayat build dan pemeriksaan emulator untuk MVP tercatat terpisah dalam [status proyek](../docs/STATUS.md).
+Implementasi terbaru memerlukan backend yang telah diperbarui dan APK release baru. Pada `2026-12-23`, build debug, pemasangan, dan startup melalui `flutter run` berhasil pada emulator Android 16. Tes otomatis, pemeriksaan alur fitur terbaru, serta build release belum dijalankan. Riwayat verifikasi tercatat dalam [status proyek](../docs/STATUS.md).
 
 ## Menjalankan Aplikasi
 
@@ -32,6 +32,14 @@ flutter run
 ```
 
 Jika terminal sudah berada di `mobile/`, jalankan langsung dua perintah terakhir.
+
+Jika beberapa perangkat terdeteksi, pilih ID emulator dari `flutter devices`:
+
+```powershell
+flutter run -d emulator-5554 --debug
+```
+
+Pada Windows, task `:share_plus:compileDebugKotlin` sempat gagal dengan `Could not close incremental caches` dan `Storage ... is already registered`. Task berhasil setelah kompilasi incremental Kotlin dimatikan. [gradle.properties](./android/gradle.properties) kini menetapkan `kotlin.incremental=false`. Pengaturan ini dapat menambah waktu kompilasi Kotlin, sementara hot reload Dart tetap tersedia.
 
 Alamat API bawaan adalah `https://bonkuin.vercel.app`, diatur oleh [ApiConfig](./lib/data/network/api_config.dart). Memilih API lain dilakukan saat menjalankan atau membuat build:
 

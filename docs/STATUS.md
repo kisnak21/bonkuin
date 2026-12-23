@@ -1,6 +1,6 @@
 # Status Proyek Bonkuin
 
-Terakhir diperbarui pada `2026-12-23`, berdasarkan kode sampai `28f6230`. Target saat ini adalah penggunaan pribadi. Persiapan sesi, draft pengeluaran manual, dan signing dijelaskan dalam [panduan rilis pribadi](./PERSONAL_RELEASE.md).
+Terakhir diperbarui pada `2026-12-23`, mencakup persiapan rilis pribadi dan perbaikan build Windows. Target saat ini adalah penggunaan pribadi. Persiapan sesi, draft pengeluaran manual, dan signing dijelaskan dalam [panduan rilis pribadi](./PERSONAL_RELEASE.md).
 
 Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebutuhan dan kontrak API, sedangkan [specs](./superpowers/specs/) dan [plans](./superpowers/plans/) menyimpan desain serta rencana tahap awal.
 
@@ -95,13 +95,21 @@ Riwayat belum menyimpan hubungan tagihan dengan pengeluaran atau penanda porsi p
 
 Perubahan ini hanya ditinjau melalui kode dan diff. Tes, analyze, build, migrasi, dan deploy tetap tidak dijalankan.
 
+### Perbaikan Build Windows, 23 Desember 2026
+
+- [x] Reproduksi kegagalan `flutter run` pada `:share_plus:compileDebugKotlin`, dengan error penutupan/registrasi cache incremental Kotlin.
+- [x] Menetapkan `kotlin.incremental=false` setelah task Kotlin yang sama berhasil memakai pengaturan tersebut.
+- [x] `flutter run -d emulator-5554 --debug` berhasil membuild APK, memasangnya, dan memulai aplikasi pada emulator Android 16/API 36. Aktivitas Bonkuin terkonfirmasi terbuka dan proses tetap aktif setelah debugger diagnostik dihentikan.
+
+Pemeriksaan ini hanya mencakup build debug, pemasangan, dan startup aplikasi. Tes otomatis, alur login/simpan melalui backend terbaru, serta build release belum diverifikasi.
+
 ## Belum Diterapkan atau Belum Dikonfirmasi
 
 Bagian ini berisi pekerjaan penerapan, terpisah dari implementasi yang sudah selesai.
 
 - [ ] Konfirmasi penerapan [SQL tabel idempotensi](../backend/sql/001_idempotency_requests.sql) dan [SQL counter login](../backend/sql/002_login_rate_limits.sql) pada database tujuan. Skema repository kini memiliki tujuh tabel, sedangkan catatan deploy MVP hanya mencakup lima tabel awal.
 - [ ] Deploy backend yang mencakup idempotensi, edit pengeluaran, riwayat split bill, kategori porsi pribadi, serta sesi dan pembatas login.
-- [ ] Buat dan pasang APK pribadi yang mencakup seluruh perbaikan, setelah backup kunci signing lokal.
+- [ ] Buat dan pasang APK release pribadi yang mencakup seluruh perbaikan, setelah backup kunci signing lokal. APK debug sudah berhasil dijalankan pada emulator.
 - [ ] Rotasi password akun lama melalui CLI yang disediakan, setelah kredensial dan database tujuan ditetapkan.
 - [ ] Konfirmasi penggunaan fitur terbaru pada lingkungan tujuan setelah penerapan.
 - [ ] Verifikasi perubahan terakhir cache/draft, fitur perbaikan 4, dan persiapan rilis pribadi ketika pengguna mengizinkan pengujian kembali.
@@ -134,3 +142,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | Perbaikan 3 | Rangkaian 114 tes Flutter sempat lulus sebelum revisi terakhir pengurutan penulisan | Revisi terakhir pada commit `816fe96` belum diuji ulang setelah pengguna menghentikan tes |
 | Perbaikan 4 | Peninjauan kode dan diff | Tidak menjalankan tes, analyze, atau build sesuai arahan pengguna |
 | Persiapan rilis pribadi | Peninjauan kode dan diff, kunci signing lokal dibuat | Tidak menjalankan tes, analyze, build, migrasi, atau deploy |
+| Perbaikan build Windows | Build debug, pemasangan, startup Flutter, dan proses/aktivitas Android terkonfirmasi | Emulator Android 16/API 36, tanpa tes otomatis atau build release |

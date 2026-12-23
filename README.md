@@ -25,7 +25,7 @@ Aplikasi mobile pribadi berbahasa Indonesia untuk mencatat pengeluaran dan mengh
 | Draft pengeluaran manual dengan identitas retry | Selesai di repository | `8accd7a` |
 | Signing Android khusus rilis dan HTTPS | Konfigurasi selesai, kunci lokal sudah dibuat | `28f6230`, `51d44f5` |
 
-Perbaikan terbaru masih memerlukan konfirmasi penerapan skema idempotensi, deploy backend, dan build mobile baru. Perubahan terakhir cache/draft dan fitur riwayat belum diuji ulang. Pengujian dihentikan atas arahan pengguna.
+Perbaikan terbaru masih memerlukan konfirmasi penerapan skema database, deploy backend, dan build APK release pribadi. Build debug, pemasangan, dan startup pada emulator Android 16 berhasil diperiksa pada `2026-12-23`. Tes otomatis serta alur fitur terbaru belum diperiksa ulang.
 
 Pekerjaan yang belum diimplementasikan mencakup ekspor data, prosedur backup/pemulihan, pemilih bulan langsung, serta monitoring error. Migrasi, deploy backend, rotasi password lama, backup kunci, dan build APK pribadi masih perlu dilakukan. Rinciannya ada di [status proyek](./docs/STATUS.md).
 
