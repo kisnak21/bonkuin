@@ -11,6 +11,7 @@ Status per `2026-12-23`, mencakup persiapan APK pribadi.
 - [x] Beranda dengan navigasi bulan, transaksi per tanggal, dan laporan kategori bulanan.
 - [x] Tambah dan edit pengeluaran, kategori, catatan, dan pemilih tanggal.
 - [x] Konfirmasi sebelum geser hapus, berisi rincian transaksi. Setelah memilih `Hapus`, tersedia waktu `5` detik untuk `Urungkan`. Retry penghapusan juga memakai alur yang sama.
+- [x] Ekspor CSV bulan terpilih, simpan melalui pemilih file perangkat, atau bagikan. Panel menampilkan jumlah, total, dan keterangan data terakhir ketika offline.
 - [x] Draft pengeluaran baru dan pemulihan identitas request yang belum terkonfirmasi.
 - [x] Cache bulanan terenkripsi per akun dan URL API, dengan data terakhir tetap tampil saat refresh gagal.
 - [x] Split bill per item, peserta, pajak, ongkir, dan opsi menyimpan porsi pribadi.
@@ -50,6 +51,8 @@ flutter run --dart-define=BONKUIN_API_URL=https://alamat-api-tujuan
 Pastikan API tujuan memiliki skema dan endpoint yang sesuai. Login membutuhkan akun yang tersedia pada database lingkungan tersebut.
 
 ## Penyimpanan dan Batasan
+
+Format CSV, cakupan snapshot, dan batas ukuran file dijelaskan dalam [panduan ekspor dan backup](../docs/EXPORT_AND_BACKUP.md). Ekspor tidak tersedia saat daftar kosong atau masih ada penghapusan yang dapat diurungkan.
 
 Sesi dan data lokal menggunakan `FlutterSecureStorage`. Cache bulanan dan draft dipisahkan berdasarkan akun serta URL API. Cache mempertahankan data yang sudah dimuat saat koneksi gagal. Penyimpanan pengeluaran dan tagihan tetap membutuhkan respons server, dengan identitas retry untuk mencegah pencatatan ganda.
 

@@ -7,6 +7,7 @@ import 'package:bonkuin/features/expense/add_expense_sheet.dart';
 import 'package:bonkuin/features/home/bloc/home_bloc.dart';
 import 'package:bonkuin/features/home/bloc/home_event.dart';
 import 'package:bonkuin/features/home/bloc/home_state.dart';
+import 'package:bonkuin/features/home/widgets/expense_csv_export_button.dart';
 import 'package:bonkuin/features/home/widgets/expense_deletion_dialog.dart';
 import 'package:bonkuin/features/home/widgets/expense_deletion_feedback.dart';
 import 'package:bonkuin/features/home/widgets/home_expense_section.dart';
@@ -149,16 +150,21 @@ class HomeScreen extends StatelessWidget {
                       onTapSplitBill:
                           onTapSplitBill ?? () => _openSplitBill(context),
                     ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: () => SplitBillHistoryScreen.push(
-                          context,
-                          repository: context.read<SplitBillRepository>(),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        ExpenseCsvExportButton(state: state),
+                        TextButton.icon(
+                          onPressed: () => SplitBillHistoryScreen.push(
+                            context,
+                            repository: context.read<SplitBillRepository>(),
+                          ),
+                          icon: const Icon(Icons.history, size: 18),
+                          label: const Text('Riwayat split bill'),
                         ),
-                        icon: const Icon(Icons.history, size: 18),
-                        label: const Text('Riwayat split bill'),
-                      ),
+                      ],
                     ),
                     if (state.actionError != null) ...[
                       const SizedBox(height: AppSpacing.lg),

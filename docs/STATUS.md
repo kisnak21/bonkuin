@@ -113,6 +113,15 @@ Pemeriksaan ini hanya mencakup build debug, pemasangan, dan startup aplikasi. Te
 
 Perubahan konfirmasi ditinjau melalui kode dan diff, tanpa tes atau build baru.
 
+### Ekspor CSV Bulanan
+
+- [x] Tombol `Ekspor CSV` pada Beranda untuk bulan yang sedang dipilih, dengan jumlah transaksi dan total sebelum menyimpan.
+- [x] Simpan melalui pemilih lokasi perangkat atau bagikan file melalui aplikasi lain.
+- [x] UTF-8 BOM, escaping koma/kutip/baris baru, nominal Rupiah bulat, serta perlindungan catatan dari interpretasi sebagai rumus spreadsheet.
+- [x] Data yang sedang tampil dapat diekspor saat offline. Panel memberi keterangan jika data merupakan snapshot terakhir atau masih diperbarui.
+
+Ekspor tidak tersedia selama jendela Urungkan masih aktif. Rincian format ada dalam [panduan ekspor dan backup](./EXPORT_AND_BACKUP.md). Kode dan diff ditinjau tanpa tes atau build baru.
+
 ## Penerapan yang Dilaporkan Selesai
 
 - [x] Migrasi database dilaporkan selesai oleh pengguna setelah perbaikan build Windows.
@@ -138,7 +147,7 @@ Urutan penerapan adalah skema database, backend, lalu build mobile. Perbaikan 4 
 - [ ] Tambahkan pemilih bulan/tahun langsung dan pintasan ke bulan berjalan. Saat ini Beranda menyediakan tombol bulan sebelumnya/berikutnya.
 - [ ] Tinjau transisi total saat header dipasang ulang atau berpindah bulan. [Header total](../mobile/lib/features/home/widgets/monthly_summary_header.dart) masih membuat `IntTween(begin: 0, end: monthTotal)`.
 - [ ] Siapkan dan dokumentasikan logging serta alert error Vercel. Konfigurasi layanan live belum dikonfirmasi ulang.
-- [ ] Tambahkan ekspor CSV pengeluaran dan prosedur backup/pemulihan database.
+- [ ] Tambahkan backup/pemulihan database. Ekspor CSV bulanan sudah diimplementasikan.
 
 Pendaftaran akun publik, pemulihan akun mandiri, dan persiapan listing toko aplikasi belum masuk target penggunaan pribadi ini.
 
