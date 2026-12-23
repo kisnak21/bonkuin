@@ -42,6 +42,7 @@ class HomeScreen extends StatelessWidget {
       context,
       repository: expenseRepository,
       expense: expense,
+      userDataStorage: bloc.userDataStorage,
     );
     if (created != null && !bloc.isClosed) {
       bloc.add(HomeExpenseAdded(created, previousExpense: expense));

@@ -26,7 +26,8 @@ class ExpenseFormFields extends StatelessWidget {
     return BlocBuilder<AddExpenseCubit, AddExpenseState>(
       builder: (context, state) {
         final cubit = context.read<AddExpenseCubit>();
-        final canSave = state.amount > 0 && !state.isSubmitting;
+        final canSave =
+            state.amount > 0 && !state.isSubmitting && !state.isRestoring;
         final saveLabel = cubit.initialExpense == null
             ? 'Simpan Pengeluaran'
             : 'Simpan Perubahan';
@@ -45,6 +46,17 @@ class ExpenseFormFields extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
+            if (state.hasPendingSubmission) ...[
+              Text(
+                'Ada percobaan simpan yang belum dikonfirmasi. Lanjutkan dengan data yang sama untuk mengambil hasilnya.',
+                style: AppTypography.ui(size: 13, color: AppColors.inkMuted),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            if (state.draftErrorMessage != null) ...[
+              SketchErrorBanner(message: state.draftErrorMessage!),
+              const SizedBox(height: AppSpacing.md),
+            ],
             AmountDisplay(amount: state.amount),
             AbsorbPointer(
               absorbing: state.isSubmitting,

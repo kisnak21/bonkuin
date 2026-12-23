@@ -1,6 +1,8 @@
 import 'package:bonkuin/data/models/expense_model.dart';
 import 'package:bonkuin/data/repositories/expense_repository.dart';
+import 'package:bonkuin/data/storage/user_data_storage.dart';
 import 'package:bonkuin/features/expense/cubit/add_expense_cubit.dart';
+import 'package:bonkuin/features/expense/cubit/add_expense_state.dart';
 import 'package:bonkuin/features/expense/widgets/expense_form_fields.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,6 +15,7 @@ class AddExpenseSheet extends StatefulWidget {
     BuildContext context, {
     required ExpenseRepository repository,
     ExpenseModel? expense,
+    UserDataStorage? userDataStorage,
   }) {
     return showModalBottomSheet<ExpenseModel>(
       context: context,
@@ -22,6 +25,7 @@ class AddExpenseSheet extends StatefulWidget {
         create: (_) => AddExpenseCubit(
           expenseRepository: repository,
           initialExpense: expense,
+          userDataStorage: expense == null ? userDataStorage : null,
         ),
         child: const AddExpenseSheet(),
       ),
@@ -33,9 +37,15 @@ class AddExpenseSheet extends StatefulWidget {
 }
 
 class _AddExpenseSheetState extends State<AddExpenseSheet> {
-  late final _noteController = TextEditingController(
-    text: context.read<AddExpenseCubit>().state.note,
-  );
+  late final TextEditingController _noteController;
+
+  @override
+  void initState() {
+    super.initState();
+    _noteController = TextEditingController(
+      text: context.read<AddExpenseCubit>().state.note,
+    );
+  }
 
   @override
   void dispose() {
@@ -53,33 +63,49 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        key: const ValueKey('add-expense-surface'),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppRadius.lg),
-          ),
-          border: Border(
-            top: BorderSide(color: AppColors.ink, width: AppBorders.inkWidth),
-            left: BorderSide(color: AppColors.ink, width: AppBorders.inkWidth),
-            right: BorderSide(color: AppColors.ink, width: AppBorders.inkWidth),
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.xl,
-              AppSpacing.xl,
+    return BlocConsumer<AddExpenseCubit, AddExpenseState>(
+      listenWhen: (previous, current) =>
+          previous.isRestoring && !current.isRestoring,
+      listener: (context, state) => _noteController.text = state.note,
+      builder: (context, state) => Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: Container(
+          key: const ValueKey('add-expense-surface'),
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppRadius.lg),
             ),
-            child: ExpenseFormFields(
-              noteController: _noteController,
-              onSubmit: _submit,
+            border: Border(
+              top: BorderSide(color: AppColors.ink, width: AppBorders.inkWidth),
+              left: BorderSide(
+                color: AppColors.ink,
+                width: AppBorders.inkWidth,
+              ),
+              right: BorderSide(
+                color: AppColors.ink,
+                width: AppBorders.inkWidth,
+              ),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.xl,
+                AppSpacing.xl,
+              ),
+              child: state.isRestoring
+                  ? const Padding(
+                      padding: EdgeInsets.all(AppSpacing.xl),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  : ExpenseFormFields(
+                      noteController: _noteController,
+                      onSubmit: _submit,
+                    ),
             ),
           ),
         ),
