@@ -15,7 +15,10 @@ export type ParsedJsonResult =
   | { ok: false; response: NextResponse<HttpErrorEnvelope> };
 
 export function jsonOk<T>(data: T, status = 200): NextResponse<T> {
-  return NextResponse.json(data, { status });
+  return NextResponse.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 export function jsonError(
@@ -28,7 +31,10 @@ export function jsonError(
   if (details !== undefined) {
     error.details = details;
   }
-  return NextResponse.json({ error }, { status });
+  return NextResponse.json({ error }, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 export function notImplemented(
@@ -75,10 +81,42 @@ export function handleApiError(
  */
 export async function parseJsonBody(
   request: Request,
+  maxBytes = 4 * 1024 * 1024,
 ): Promise<ParsedJsonResult> {
   let raw: unknown;
   try {
-    raw = await request.json();
+    const tooLarge = () => ({
+      ok: false as const,
+      response: jsonError(
+        "PAYLOAD_TOO_LARGE", "Data permintaan terlalu besar.", 413,
+      ),
+    });
+    const declaredLength = Number(request.headers.get("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      return tooLarge();
+    }
+    const reader = request.body?.getReader();
+    const parts: string[] = [];
+    if (reader) {
+      const decoder = new TextDecoder();
+      let size = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > maxBytes) {
+            await reader.cancel().catch(() => undefined);
+            return tooLarge();
+          }
+          parts.push(decoder.decode(value, { stream: true }));
+        }
+        parts.push(decoder.decode());
+      } finally {
+        reader.releaseLock();
+      }
+    }
+    raw = JSON.parse(parts.join(""));
   } catch {
     return {
       ok: false,

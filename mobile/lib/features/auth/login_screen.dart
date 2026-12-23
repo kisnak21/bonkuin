@@ -5,6 +5,7 @@ import 'package:bonkuin/features/auth/bloc/auth_state.dart';
 import 'package:bonkuin/features/auth/widgets/login_brand_header.dart';
 import 'package:bonkuin/features/auth/widgets/login_form.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _fillDemo() {
+    if (!kDebugMode) return;
     _emailController.text = FakeAuthRepository.demoEmail;
     _passwordController.text = FakeAuthRepository.demoPassword;
   }
@@ -65,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         isLoading: state is AuthLoading,
                         serverError: errorMessage,
                         onSubmit: _submit,
-                        onFillDemo: _fillDemo,
+                        onFillDemo: kDebugMode ? _fillDemo : null,
                       ),
                     ],
                   );

@@ -17,12 +17,13 @@ final class AuthLoading extends AuthState {
 }
 
 final class AuthAuthenticated extends AuthState {
-  const AuthAuthenticated(this.user);
+  const AuthAuthenticated(this.user, {this.errorMessage});
 
   final UserModel user;
+  final String? errorMessage;
 
   @override
-  List<Object?> get props => [user];
+  List<Object?> get props => [user, errorMessage];
 }
 
 final class AuthUnauthenticated extends AuthState {

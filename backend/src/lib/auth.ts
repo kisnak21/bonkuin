@@ -9,6 +9,7 @@ import type { NextResponse } from "next/server";
 import { getHttpDb } from "@/db";
 import { apiTokens, users } from "@/db/schema";
 import { type HttpErrorEnvelope, jsonError } from "@/lib/http";
+import { sessionLifetimeMs } from "@/lib/session-policy";
 
 export interface AuthUser {
   id: number;
@@ -118,7 +119,13 @@ async function defaultFindUserByTokenHash(
     .where(
       and(
         eq(apiTokens.tokenHash, tokenHash),
-        or(isNull(apiTokens.expiresAt), gt(apiTokens.expiresAt, now)),
+        or(
+          gt(apiTokens.expiresAt, now),
+          and(
+            isNull(apiTokens.expiresAt),
+            gt(apiTokens.createdAt, new Date(now.getTime() - sessionLifetimeMs())),
+          ),
+        ),
       ),
     )
     .limit(1);

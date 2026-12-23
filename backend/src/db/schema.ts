@@ -3,6 +3,7 @@ import {
   bigserial,
   date,
   index,
+  integer,
   jsonb,
   numeric,
   pgTable,
@@ -86,6 +87,16 @@ export const idempotencyRequests = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.operation, table.key] })],
+);
+
+export const loginRateLimits = pgTable(
+  "login_rate_limits",
+  {
+    key: text("key").primaryKey(),
+    attempts: integer("attempts").notNull(),
+    resetsAt: timestamp("resets_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("login_rate_limits_resets_at_idx").on(table.resetsAt)],
 );
 
 export type UserRow = typeof users.$inferSelect;

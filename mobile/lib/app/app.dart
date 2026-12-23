@@ -150,11 +150,22 @@ class _AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthBloc, AuthState>(
       listenWhen: (previous, current) =>
-          previous is AuthAuthenticated && current is AuthUnauthenticated,
+          (previous is AuthAuthenticated && current is AuthUnauthenticated) ||
+          (current is AuthAuthenticated && current.errorMessage != null),
       listener: (context, state) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        if (state is AuthUnauthenticated) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        } else if (state is AuthAuthenticated && state.errorMessage != null) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+        }
       },
       builder: (context, state) {
+        if (state is AuthInitial) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
         if (state is AuthAuthenticated) {
           final expenseRepo = context.read<ExpenseRepository>();
           return BlocProvider(

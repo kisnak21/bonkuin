@@ -34,16 +34,15 @@ class RemoteAuthRepository implements AuthRepository {
   }) async {
     final response = await _apiClient.postJson(
       '/api/login',
-      body: {
-        'email': email.trim(),
-        'password': password,
-      },
+      body: {'email': email.trim(), 'password': password},
       authenticated: false,
     );
 
     final token = response['token'];
     final userJson = response['user'];
-    if (token is! String || token.isEmpty || userJson is! Map<String, dynamic>) {
+    if (token is! String ||
+        token.isEmpty ||
+        userJson is! Map<String, dynamic>) {
       throw const ApiException(
         message: 'Format respons login server tidak valid.',
       );
@@ -56,5 +55,19 @@ class RemoteAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> logout() => _sessionStorage.clear();
+  Future<void> logout() async {
+    final token = await _sessionStorage.readToken();
+    if (token != null) {
+      try {
+        await _apiClient.postJson(
+          '/api/logout',
+          body: const {},
+          invalidateSessionOnUnauthorized: false,
+        );
+      } on ApiException catch (error) {
+        if (error.statusCode != 401) rethrow;
+      }
+    }
+    await _sessionStorage.clear();
+  }
 }

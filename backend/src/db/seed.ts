@@ -94,8 +94,7 @@ export async function seedDemoUser(
   )
     .trim()
     .toLowerCase();
-  const password =
-    options.password ?? process.env.SEED_USER_PASSWORD ?? "password123";
+  const password = options.password ?? process.env.SEED_USER_PASSWORD ?? "";
 
   if (!name) {
     throw new Error("SEED_USER_NAME cannot be empty.");
@@ -105,6 +104,9 @@ export async function seedDemoUser(
   }
   if (!password) {
     throw new Error("SEED_USER_PASSWORD cannot be empty.");
+  }
+  if (password.length < 12 || password.length > 256 || password.startsWith("REPLACE_")) {
+    throw new Error("Seed requires a unique SEED_USER_PASSWORD of 12 to 256 characters.");
   }
 
   const passwordHash = await hashPassword(password);

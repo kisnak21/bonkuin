@@ -12,6 +12,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   final AuthRepository authRepository;
+  bool _loggingOut = false;
 
   Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
     try {
@@ -30,6 +31,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthLoginRequested event,
     Emitter<AuthState> emit,
   ) async {
+    if (_loggingOut) return;
     emit(const AuthLoading());
     try {
       final user = await authRepository.login(
@@ -46,11 +48,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthLogoutRequested event,
     Emitter<AuthState> emit,
   ) async {
+    if (_loggingOut) return;
+    _loggingOut = true;
+    final current = state;
+    if (current is AuthAuthenticated && current.errorMessage != null) {
+      emit(AuthAuthenticated(current.user));
+    }
     try {
       await authRepository.logout();
-      emit(const AuthUnauthenticated());
-    } catch (error) {
-      emit(AuthUnauthenticated(errorMessage: error.toString()));
+      if (!emit.isDone) emit(const AuthUnauthenticated());
+    } catch (_) {
+      final current = state;
+      if (!emit.isDone && current is AuthAuthenticated) {
+        emit(
+          AuthAuthenticated(
+            current.user,
+            errorMessage:
+                'Belum berhasil keluar. Periksa koneksi lalu coba lagi.',
+          ),
+        );
+      }
+    } finally {
+      _loggingOut = false;
     }
   }
 
@@ -58,11 +77,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSessionExpired event,
     Emitter<AuthState> emit,
   ) async {
-    try {
-      await authRepository.logout();
-    } catch (_) {
-      // Proceed to unauthenticated state regardless of local clear error.
-    }
+    // The API client already cleared local credentials on 401. Do not call
+    // remote logout here, which would issue another unauthorized request.
     emit(
       const AuthUnauthenticated(
         errorMessage: 'Sesi login telah berakhir. Silakan masuk kembali.',

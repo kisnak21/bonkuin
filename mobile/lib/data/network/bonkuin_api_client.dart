@@ -28,6 +28,7 @@ class BonkuinApiClient {
 
   static String _normalizeBaseUrl(String raw) {
     final trimmed = raw.trim();
+    ApiConfig.validateBaseUrl(trimmed);
     if (trimmed.endsWith('/')) {
       return trimmed.substring(0, trimmed.length - 1);
     }
@@ -65,6 +66,7 @@ class BonkuinApiClient {
     required Map<String, dynamic> body,
     bool authenticated = true,
     String? idempotencyKey,
+    bool invalidateSessionOnUnauthorized = true,
   }) async {
     final response = await _send(
       method: 'POST',
@@ -72,6 +74,7 @@ class BonkuinApiClient {
       body: body,
       authenticated: authenticated,
       idempotencyKey: idempotencyKey,
+      invalidateSessionOnUnauthorized: invalidateSessionOnUnauthorized,
     );
     return _decodeJsonObject(response);
   }
@@ -100,6 +103,7 @@ class BonkuinApiClient {
     Map<String, dynamic>? body,
     required bool authenticated,
     String? idempotencyKey,
+    bool invalidateSessionOnUnauthorized = true,
   }) async {
     final headers = <String, String>{'accept': 'application/json'};
     if (idempotencyKey != null) headers['idempotency-key'] = idempotencyKey;
@@ -107,7 +111,7 @@ class BonkuinApiClient {
     if (authenticated) {
       final token = await _sessionStorage.readToken();
       if (token == null || token.isEmpty) {
-        await _expireSession();
+        if (invalidateSessionOnUnauthorized) await _expireSession();
         throw const ApiException(
           statusCode: 401,
           code: 'UNAUTHORIZED',
@@ -160,7 +164,11 @@ class BonkuinApiClient {
       return response;
     }
 
-    throw await _buildHttpError(response, authenticated: authenticated);
+    throw await _buildHttpError(
+      response,
+      authenticated: authenticated,
+      invalidateSessionOnUnauthorized: invalidateSessionOnUnauthorized,
+    );
   }
 
   Uri _buildUri(String path, {Map<String, String>? queryParameters}) {
@@ -195,6 +203,7 @@ class BonkuinApiClient {
   Future<ApiException> _buildHttpError(
     http.Response response, {
     required bool authenticated,
+    required bool invalidateSessionOnUnauthorized,
   }) async {
     String? errorCode;
     String? errorMessage;
@@ -214,7 +223,7 @@ class BonkuinApiClient {
 
     final status = response.statusCode;
     if (authenticated && status == 401) {
-      await _expireSession();
+      if (invalidateSessionOnUnauthorized) await _expireSession();
       return const ApiException(
         statusCode: 401,
         code: 'UNAUTHORIZED',

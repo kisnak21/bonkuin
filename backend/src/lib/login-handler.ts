@@ -15,6 +15,11 @@ import {
   validationError,
 } from "@/lib/http";
 import { loginSchema } from "@/lib/validators";
+import {
+  checkLoginRateLimit,
+  type LoginRateLimiter,
+} from "@/lib/login-rate-limit";
+import { sessionLifetimeMs } from "@/lib/session-policy";
 
 export interface LoginUserRecord {
   id: number;
@@ -34,6 +39,8 @@ export interface LoginStore {
 
 export interface LoginHandlerDeps {
   store?: LoginStore;
+  rateLimit?: LoginRateLimiter;
+  now?: () => Date;
 }
 
 function createDrizzleLoginStore(): LoginStore {
@@ -61,7 +68,7 @@ export async function handleLogin(
   request: Request,
   deps: LoginHandlerDeps = {},
 ) {
-  const parsedBody = await parseJsonBody(request);
+  const parsedBody = await parseJsonBody(request, 4096);
   if (!parsedBody.ok) {
     return parsedBody.response;
   }
@@ -71,8 +78,21 @@ export async function handleLogin(
     return validationError(validated.error);
   }
 
-  const store = deps.store ?? createDrizzleLoginStore();
   try {
+    const retryAfter = await (deps.rateLimit ?? checkLoginRateLimit)(
+      request,
+      validated.data.email,
+    );
+    if (retryAfter !== null) {
+      const response = jsonError(
+        "LOGIN_RATE_LIMITED",
+        "Terlalu banyak percobaan masuk. Coba lagi dalam beberapa menit.",
+        429,
+      );
+      response.headers.set("Retry-After", String(retryAfter));
+      return response;
+    }
+    const store = deps.store ?? createDrizzleLoginStore();
     const user = await store.findUserByEmail(validated.data.email);
     const passwordMatches = user
       ? await verifyPassword(validated.data.password, user.passwordHash)
@@ -89,15 +109,19 @@ export async function handleLogin(
     }
 
     const token = generateApiToken();
+    const expiresAt = new Date(
+      (deps.now?.() ?? new Date()).getTime() + sessionLifetimeMs(),
+    );
     await store.insertApiToken({
       userId: user.id,
       tokenHash: hashToken(token),
-      expiresAt: null,
+      expiresAt,
     });
 
     return jsonOk(
       {
         token,
+        expires_at: expiresAt.toISOString(),
         user: {
           id: user.id,
           name: user.name,

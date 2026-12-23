@@ -13,7 +13,7 @@ class LoginForm extends StatefulWidget {
     required this.passwordController,
     required this.isLoading,
     required this.onSubmit,
-    required this.onFillDemo,
+    this.onFillDemo,
     this.serverError,
   });
 
@@ -21,7 +21,7 @@ class LoginForm extends StatefulWidget {
   final TextEditingController passwordController;
   final bool isLoading;
   final VoidCallback onSubmit;
-  final VoidCallback onFillDemo;
+  final VoidCallback? onFillDemo;
   final String? serverError;
 
   @override
@@ -148,27 +148,29 @@ class _LoginFormState extends State<LoginForm> {
             enabled: !widget.isLoading,
             onTap: _handleSubmit,
           ),
-          const SizedBox(height: AppSpacing.md),
-          SketchPressable(
-            enabled: !widget.isLoading,
-            semanticLabel: 'Isi akun demo',
-            onTap: widget.onFillDemo,
-            child: Container(
-              constraints: const BoxConstraints(
-                minHeight: AppSpacing.minTouchTarget,
-              ),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.borderSubtle),
-              ),
-              child: Text(
-                'Isi akun demo',
-                style: AppTypography.ui(size: 13, weight: FontWeight.w600),
+          if (widget.onFillDemo != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            SketchPressable(
+              enabled: !widget.isLoading,
+              semanticLabel: 'Isi akun demo',
+              onTap: widget.onFillDemo,
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: AppSpacing.minTouchTarget,
+                ),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceMuted,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppColors.borderSubtle),
+                ),
+                child: Text(
+                  'Isi akun demo',
+                  style: AppTypography.ui(size: 13, weight: FontWeight.w600),
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
