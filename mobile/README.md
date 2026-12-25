@@ -4,10 +4,12 @@ Aplikasi Flutter untuk mencatat pengeluaran harian, melihat laporan bulanan, dan
 
 ## Status Implementasi
 
-Status per `2026-12-23`, mencakup persiapan APK pribadi.
+Status per `2026-12-25`, mencakup alur PIN pribadi.
 
-- [x] Login dan penyimpanan sesi aman, logout server, serta penanganan respons `401`.
-- [x] Layar pemuatan sesi dan tombol demo hanya pada debug.
+- [x] Buat PIN enam angka, konfirmasi, dan buka kembali memakai PIN. Form email/password tidak digunakan pada alur produksi.
+- [x] Kode aktivasi/pemulihan untuk data lama, pergantian HP, atau PIN yang terlupa, dengan konfirmasi penyimpanan kode baru.
+- [x] Overlay kunci di atas seluruh route, kunci saat aplikasi ditinggalkan, dan tombol Kunci aplikasi di Beranda.
+- [x] Vault lokal terenkripsi, jeda PIN salah yang bertahan setelah restart, serta perlindungan sesi baru dari respons `401` lama.
 - [x] Beranda dengan navigasi bulan, transaksi per tanggal, dan laporan kategori bulanan.
 - [x] Tambah dan edit pengeluaran, kategori, catatan, dan pemilih tanggal.
 - [x] Konfirmasi sebelum geser hapus, berisi rincian transaksi. Setelah memilih `Hapus`, tersedia waktu `5` detik untuk `Urungkan`. Retry penghapusan juga memakai alur yang sama.
@@ -21,6 +23,8 @@ Status per `2026-12-23`, mencakup persiapan APK pribadi.
 - [x] Konfigurasi signing rilis khusus, kunci lokal yang diabaikan Git, dan API HTTPS pada release.
 
 Implementasi terbaru memerlukan backend yang telah diperbarui dan APK release baru. Pada `2026-12-23`, build debug, pemasangan, dan startup melalui `flutter run` berhasil pada emulator Android 16. Tes otomatis, pemeriksaan alur fitur terbaru, serta build release belum dijalankan. Riwayat verifikasi tercatat dalam [status proyek](../docs/STATUS.md).
+
+Untuk PIN, terapkan migrasi `003_personal_access.sql` dan deploy backend terlebih dahulu. Perangkat yang masih mempunyai sesi lama dapat membuat PIN langsung; instalasi bersih perlu kode aktivasi sekali. Langkah lengkap ada dalam [panduan PIN](../docs/PIN_ACCESS.md). Alur runtime PIN belum dijalankan pada perubahan ini.
 
 ## Menjalankan Aplikasi
 
@@ -68,7 +72,7 @@ Alamat API bawaan adalah `https://bonkuin.vercel.app`, diatur oleh [ApiConfig](.
 flutter run --dart-define=BONKUIN_API_URL=https://alamat-api-tujuan
 ```
 
-Pastikan API tujuan memiliki skema dan endpoint yang sesuai. Login membutuhkan akun yang tersedia pada database lingkungan tersebut.
+Pastikan API tujuan memiliki skema dan endpoint yang sesuai. PIN dihubungkan ke akun server yang sudah ada melalui sesi lama atau kode aktivasi/pemulihan.
 
 ## Penyimpanan dan Batasan
 
@@ -78,7 +82,7 @@ Ekspor CSV menambah plugin native `file_picker`. Setelah memperbarui dependency,
 
 Backup data server dijalankan melalui CLI backend. Draft dan cache lokal perangkat tidak ikut dicadangkan. Simpan draft penting ke server sebelum berganti perangkat atau instalasi aplikasi.
 
-Sesi dan data lokal menggunakan `FlutterSecureStorage`. Cache bulanan dan draft dipisahkan berdasarkan akun serta URL API. Cache mempertahankan data yang sudah dimuat saat koneksi gagal. Penyimpanan pengeluaran dan tagihan tetap membutuhkan respons server, dengan identitas retry untuk mencegah pencatatan ganda.
+Vault PIN dan data lokal menggunakan `FlutterSecureStorage`; Bearer sesi produksi berada dalam memori saat aplikasi dipakai. Cache bulanan dan draft dipisahkan berdasarkan akun serta URL API. Cache mempertahankan data yang sudah dimuat saat koneksi gagal. Penyimpanan pengeluaran dan tagihan tetap membutuhkan respons server, dengan identitas retry untuk mencegah pencatatan ganda.
 
 Riwayat mengambil tagihan dari server dan belum menyimpan relasi ke pengeluaran atau penanda porsi pribadi. Ringkasan tagihan lama menampilkan semua peserta tanpa label `Porsiku`.
 

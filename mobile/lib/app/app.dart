@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bonkuin/data/models/user_model.dart';
 import 'package:bonkuin/data/network/api_config.dart';
 import 'package:bonkuin/data/network/bonkuin_api_client.dart';
 import 'package:bonkuin/data/repositories/auth_repository.dart';
@@ -12,6 +13,9 @@ import 'package:bonkuin/data/repositories/remote/remote_split_bill_repository.da
 import 'package:bonkuin/data/repositories/split_bill_repository.dart';
 import 'package:bonkuin/data/storage/session_storage.dart';
 import 'package:bonkuin/data/storage/user_data_storage.dart';
+import 'package:bonkuin/features/access/access_controller.dart';
+import 'package:bonkuin/features/access/access_gate.dart';
+import 'package:bonkuin/features/access/access_state.dart';
 import 'package:bonkuin/features/auth/bloc/auth_bloc.dart';
 import 'package:bonkuin/features/auth/bloc/auth_event.dart';
 import 'package:bonkuin/features/auth/bloc/auth_state.dart';
@@ -20,6 +24,7 @@ import 'package:bonkuin/features/home/bloc/home_bloc.dart';
 import 'package:bonkuin/features/home/bloc/home_event.dart';
 import 'package:bonkuin/features/home/home_screen.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
+import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -51,16 +56,19 @@ class BonkuinApp extends StatefulWidget {
   State<BonkuinApp> createState() => _BonkuinAppState();
 }
 
-class _BonkuinAppState extends State<BonkuinApp> {
+class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
   BonkuinApiClient? _apiClient;
   late final AuthRepository _authRepo;
   late final ExpenseRepository _expenseRepo;
   late final SplitBillRepository _splitRepo;
   late final AuthBloc _authBloc;
+  AccessController? _access;
 
   @override
   void initState() {
     super.initState();
+    // Register before WidgetsApp so locked system-back never pops private routes.
+    WidgetsBinding.instance.addObserver(this);
     final needsRemoteSplit =
         widget.splitBillRepository == null &&
         widget.expenseRepository is! FakeExpenseRepository;
@@ -69,8 +77,10 @@ class _BonkuinAppState extends State<BonkuinApp> {
         widget.expenseRepository == null ||
         needsRemoteSplit;
 
-    final SessionStorage storage =
-        widget.sessionStorage ?? const SecureSessionStorage();
+    final usePinAccess = widget.authRepository == null && widget.home == null;
+    final SessionStorage storage = usePinAccess
+        ? MemorySessionStorage()
+        : widget.sessionStorage ?? const SecureSessionStorage();
     BonkuinApiClient? client;
     if (needsApiClient) {
       client = BonkuinApiClient(
@@ -94,19 +104,53 @@ class _BonkuinAppState extends State<BonkuinApp> {
             : RemoteSplitBillRepository(apiClient: client!));
 
     _authBloc = AuthBloc(authRepository: _authRepo)..add(const AuthStarted());
+    if (usePinAccess) {
+      _access = AccessController(
+        apiBaseUrl: widget.apiBaseUrl,
+        session: storage as MemorySessionStorage,
+        legacyStorage: widget.sessionStorage,
+        httpClient: widget.httpClient,
+      );
+      unawaited(_access!.initialize());
+    }
     if (client != null) {
       unawaited(client.warmUpHealth());
     }
   }
 
   void _handleUnauthorized() {
+    if (_access != null) {
+      _access!.sessionExpired();
+      return;
+    }
     if (!_authBloc.isClosed) {
       _authBloc.add(const AuthSessionExpired());
     }
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      _access?.lock();
+    }
+  }
+
+  @override
+  Future<bool> didPopRoute() async =>
+      _access != null && _access!.mode != AccessMode.unlocked;
+
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) =>
+      _access != null && _access!.mode != AccessMode.unlocked;
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _access?.dispose();
     _authBloc.close();
     _apiClient?.dispose();
     super.dispose();
@@ -122,21 +166,71 @@ class _BonkuinAppState extends State<BonkuinApp> {
       ],
       child: BlocProvider<AuthBloc>.value(
         value: _authBloc,
-        child: MaterialApp(
-          title: 'Bonkuin',
-          locale: const Locale('id', 'ID'),
-          supportedLocales: const [Locale('id', 'ID')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          home:
-              widget.home ??
-              _AuthGate(
+        child: _access == null
+            ? _buildMaterialApp()
+            : AnimatedBuilder(
+                animation: _access!,
+                builder: (context, _) => _buildMaterialApp(),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildMaterialApp() => MaterialApp(
+    key: _access == null
+        ? null
+        : ValueKey('personal:${_access!.user?.id ?? "pending"}'),
+    title: 'Bonkuin',
+    locale: const Locale('id', 'ID'),
+    supportedLocales: const [Locale('id', 'ID')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.light(),
+    builder: _access == null
+        ? null
+        : (context, child) => AccessGate(controller: _access!, child: child!),
+    home:
+        widget.home ??
+        (_access != null
+            ? _PersonalHome(
+                user: _access!.user,
+                onLock: _access!.lock,
                 apiBaseUrl: widget.apiBaseUrl,
                 userDataStorageFactory: widget.userDataStorageFactory,
-              ),
-        ),
-      ),
+              )
+            : _AuthGate(
+                apiBaseUrl: widget.apiBaseUrl,
+                userDataStorageFactory: widget.userDataStorageFactory,
+              )),
+  );
+}
+
+class _PersonalHome extends StatelessWidget {
+  const _PersonalHome({
+    required this.user,
+    required this.onLock,
+    required this.apiBaseUrl,
+    this.userDataStorageFactory,
+  });
+  final UserModel? user;
+  final VoidCallback onLock;
+  final String apiBaseUrl;
+  final UserDataStorage Function(int userId)? userDataStorageFactory;
+
+  @override
+  Widget build(BuildContext context) {
+    final account = user;
+    if (account == null) return const Scaffold();
+    final repository = context.read<ExpenseRepository>();
+    return BlocProvider(
+      key: ValueKey('$apiBaseUrl:${account.id}'),
+      create: (_) => HomeBloc(
+        expenseRepository: repository,
+        userDataStorage:
+            userDataStorageFactory?.call(account.id) ??
+            UserDataStorage(userId: account.id, apiBaseUrl: apiBaseUrl),
+      )..add(const HomeStarted()),
+      child: HomeScreen(expenseRepository: repository, onLock: onLock),
     );
   }
 }

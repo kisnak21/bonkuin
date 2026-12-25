@@ -58,10 +58,11 @@ Target saat ini adalah penggunaan pribadi. Sesi berbatas waktu, logout server, p
 
 ## 4. Spesifikasi Layar & User Flow
 
-1. **`LoginScreen`**
-   * Input email dan password ringkas + tombol masuk.
-   * Bearer token disimpan aman di perangkat (`flutter_secure_storage`) dan langsung mengarahkan ke `HomeScreen`.
-   * Saat sesi lokal dibaca, aplikasi menampilkan pemuatan. Tombol demo hanya tersedia pada debug. Logout mencabut token server sebelum membersihkan sesi perangkat; kegagalan jaringan mempertahankan sesi dan menampilkan pesan coba lagi.
+1. **Akses PIN (`AccessScreen`)**
+   * Pemakaian pertama membuat PIN enam angka dan konfirmasi. Sesi lama yang valid menghubungkan data; instalasi bersih memakai kode aktivasi/pemulihan sekali.
+   * Kode pemulihan terpisah ditampilkan dan harus dikonfirmasi sudah disimpan sebelum masuk Beranda. Pembukaan berikutnya memakai PIN; form email/password tidak digunakan pada alur produksi.
+   * Vault per API disimpan terenkripsi di perangkat, sementara Bearer produksi berada dalam memori. Kunci saat aplikasi ditinggalkan dan tombol Kunci aplikasi mempertahankan state halaman di bawah overlay yang menutup seluruh Navigator.
+   * Lima PIN salah memberi jeda persisten. Lupa PIN atau pindah HP memakai kode pemulihan, memutar identitas/kode, serta mencabut sesi lama tanpa mengubah ID akun/transaksi. Lihat [panduan PIN](./docs/PIN_ACCESS.md).
 2. **`HomeScreen`**
    * Header ringkasan total pengeluaran bulan berjalan (rata kiri, angka besar tabular) dengan pemilih bulan (`YYYY-MM`).
    * Dua tombol aksi cepat dengan lebar asimetris: `+ Catat` (lebih lebar, aksen `#38BDF8`) dan `Split Bill` (sekunder, border `#E2E8F0`).
@@ -147,6 +148,8 @@ Target saat ini adalah penggunaan pribadi. Sesi berbatas waktu, logout server, p
   * `resetsAt` -> `resets_at` (`timestamptz`, not null, indexed)
   * Migrasi tersedia dalam [002_login_rate_limits.sql](./backend/sql/002_login_rate_limits.sql).
 
+* `personal_access`: `user_id` PK/FK akun lama, `access_id` unik acak, `pin_hash` nullable sampai aktivasi, `recovery_hash` unik, `created_at`, `updated_at`. Migrasi: [003_personal_access.sql](./backend/sql/003_personal_access.sql). Hash kode dicadangkan; kode pemulihan plaintext tidak disimpan di server.
+
 ## 6. Kontrak REST API (`backend/src/app/api/**`)
 
 Endpoint berikut sudah diimplementasikan di repository. Status deploy dan verifikasinya mengikuti [STATUS.md](./docs/STATUS.md).
@@ -159,10 +162,19 @@ Respons JSON memakai `Cache-Control: no-store`. Batas JSON adalah `4 MiB`, denga
   * Endpoint publik untuk status layanan dan koneksi database.
 
 * `POST /api/login` (`src/app/api/login/route.ts`)
+  * Endpoint kompatibilitas lama; setelah PIN aktif, login password ditolak dengan `403 PIN_LOGIN_REQUIRED`. Penerbitan token memakai lock akun yang sama dengan setup/pemulihan PIN.
   * Request: `{ "email": "...", "password": "..." }`
   * Response `200`: `{ "token": "...", "expires_at": "...", "user": { "id": 1, "name": "...", "email": "..." } }`
   * Token berlaku `30` hari secara default, diatur melalui `SESSION_TTL_DAYS` (`1..90`). Token lama tanpa expiry mengikuti batas tersebut sejak pembuatannya.
   * Login dibatasi menjadi `10` percobaan per email dan `30` per IP dalam jendela `15` menit. Respons `429 LOGIN_RATE_LIMITED` menyertakan `Retry-After`. Di luar Vercel, bucket IP bersama digunakan sampai ada integrasi proxy tepercaya.
+* `POST /api/access/setup`
+  * Request: `{ "access_id": "<32 hex>", "pin": "<6 angka>", "recovery_code": "<kode baru>", "previous_recovery_code": "<opsional>" }`, maksimal `4 KiB` dan tidak menerima field lain.
+  * Setup pertama memerlukan Bearer lama yang valid, atau kode aktivasi/pemulihan pada `previous_recovery_code`. Tidak ada klaim akun anonim. Response `200`: `{ "token": "...", "expires_at": "...", "user": {...} }`.
+  * Identitas dan kode baru yang sama mendukung retry setelah respons hilang. Perubahan akses dan pencabutan sesi lama berada dalam satu transaksi dengan lock akun.
+  * Rate limit `10` percobaan per identitas dan `30` per IP dalam `15` menit. `429 ACCESS_RATE_LIMITED` memakai `Retry-After`.
+* `POST /api/access/unlock`
+  * Request: `{ "access_id": "<32 hex>", "pin": "<6 angka>" }`, maksimal `4 KiB`. Menerbitkan sesi dengan kebijakan TTL yang sama setelah validasi PIN; tidak memerlukan email/password.
+  * Rate limit `30` percobaan per identitas dan `120` per IP dalam `15` menit. Kredensial tidak valid menerima `401 ACCESS_INVALID`; pesan tidak menyebut identitas akun.
 * `POST /api/logout`
   * Menerima Bearer token dan menghapus token tersebut. Respons `204` juga berlaku untuk token yang sudah kedaluwarsa atau dicabut. Header Bearer yang tidak tersedia/tidak valid menerima `401`.
 * `GET /api/expenses?month=YYYY-MM` (`src/app/api/expenses/route.ts`)
@@ -190,7 +202,7 @@ Respons JSON memakai `Cache-Control: no-store`. Batas JSON adalah `4 MiB`, denga
 
 ## 7. Backup dan Pemulihan Data
 
-Backup data server tersedia melalui CLI `db:backup`, `db:backup-info`, dan `db:restore-backup`. Snapshot akun, pengeluaran, split bill, item, serta riwayat idempotensi diambil dalam transaksi read-only yang konsisten, dikompresi dan dienkripsi dengan kunci lokal terpisah. Pemulihan mempertahankan ID dan sequence, hanya menerima target berbeda dengan seluruh tabel aplikasi kosong, dan tidak memulihkan token sesi. Rincian format dan operasi terdapat pada [panduan ekspor dan backup](./docs/EXPORT_AND_BACKUP.md). Backup nyata sudah dibuat dan dibaca kembali; pemulihan ke target belum dijalankan.
+Backup data server tersedia melalui CLI `db:backup`, `db:backup-info`, dan `db:restore-backup`. Snapshot akun, pengeluaran, split bill, item, serta riwayat idempotensi diambil dalam transaksi read-only yang konsisten, dikompresi dan dienkripsi dengan kunci lokal terpisah. Format data `2` menambah metadata `personal_access`; pembaca tetap menerima format `1`. Pemulihan mempertahankan ID dan sequence, hanya menerima target berbeda dengan seluruh tabel aplikasi kosong, dan tidak memulihkan token sesi. Rincian format dan operasi terdapat pada [panduan ekspor dan backup](./docs/EXPORT_AND_BACKUP.md). Backup nyata format 1 sudah dibuat dan dibaca kembali; format 2 serta pemulihan ke target belum dijalankan.
 
 ## 8. Kriteria Penerimaan & Aturan Kerja AI Agent
 

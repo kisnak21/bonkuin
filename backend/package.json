@@ -14,7 +14,8 @@
     "db:rotate-password": "bun run src/db/rotate-password.ts",
     "db:backup": "bun run src/db/backup.ts",
     "db:backup-info": "bun run src/db/backup-info.ts",
-    "db:restore-backup": "bun run src/db/restore-backup.ts"
+    "db:restore-backup": "bun run src/db/restore-backup.ts",
+    "db:prepare-pin": "bun run src/db/prepare-pin.ts"
   },
   "dependencies": {
     "@neon/config": "^1.14.20",

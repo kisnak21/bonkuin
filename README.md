@@ -9,9 +9,10 @@ Aplikasi mobile pribadi berbahasa Indonesia untuk mencatat pengeluaran dan mengh
 - [README mobile](./mobile/README.md) menjelaskan fitur dan cara menjalankan aplikasi.
 - [Panduan rilis pribadi](./docs/PERSONAL_RELEASE.md) menjelaskan migrasi, rotasi password, signing lokal, dan pembuatan APK.
 - [Ekspor dan backup](./docs/EXPORT_AND_BACKUP.md) menjelaskan CSV bulanan, backup data server terenkripsi, dan pemulihan ke database kosong.
+- [PIN dan pemulihan akses](./docs/PIN_ACCESS.md) menjelaskan pembuatan PIN, aktivasi data lama, serta pemulihan saat ganti HP.
 - [Desain awal](./docs/superpowers/specs/) dan [rencana implementasi awal](./docs/superpowers/plans/) menjadi arsip tahap MVP.
 
-## Status per 23 Desember 2026
+## Status per 25 Desember 2026
 
 | Bagian | Status implementasi | Commit |
 | --- | --- | --- |
@@ -27,6 +28,8 @@ Aplikasi mobile pribadi berbahasa Indonesia untuk mencatat pengeluaran dan mengh
 | Signing Android khusus rilis dan HTTPS | Konfigurasi selesai, kunci lokal sudah dibuat | `28f6230`, `51d44f5` |
 
 Perbaikan terbaru masih memerlukan konfirmasi penerapan skema database, deploy backend, dan build APK release pribadi. Build debug, pemasangan, dan startup pada emulator Android 16 berhasil diperiksa pada `2026-12-23`. Tes otomatis serta alur fitur terbaru belum diperiksa ulang.
+
+Alur mobile produksi kini disiapkan memakai PIN enam angka dan kode pemulihan, menggantikan form email/password. Migrasi `003_personal_access.sql`, deploy endpoint PIN, serta verifikasi runtime masih tertunda. Data lama tetap memakai ID akun yang sama. Panduan aktivasi dan migrasinya ada pada [PIN dan pemulihan akses](./docs/PIN_ACCESS.md).
 
 Konfirmasi hapus transaksi, ekspor CSV bulanan, serta CLI backup/pemulihan sudah ditambahkan. Backup pertama berhasil dibuat dan dibuka kembali. Migrasi database dan pergantian password dilaporkan selesai oleh pengguna. Deploy backend, backup kunci ke tempat aman, build APK release pribadi, dan verifikasi pemulihan masih perlu dikonfirmasi. Pekerjaan lanjutan mencakup pemilih bulan langsung serta monitoring error. Rinciannya ada di [status proyek](./docs/STATUS.md).
 
@@ -52,4 +55,4 @@ flutter run
 
 Alamat API bawaan adalah `https://bonkuin.vercel.app`. Gunakan `--dart-define=BONKUIN_API_URL=...` untuk memilih lingkungan lain, seperti dijelaskan dalam [README mobile](./mobile/README.md).
 
-Seed membutuhkan `SEED_USER_PASSWORD` eksplisit sepanjang `12..256` karakter. Tombol `Isi akun demo` hanya muncul pada debug dan memakai nilai fake pengembangan. Untuk akun pribadi, gunakan kredensial yang ditetapkan pada database tujuan.
+Seed akun server awal membutuhkan `SEED_USER_PASSWORD` eksplisit sepanjang `12..256` karakter untuk kompatibilitas bootstrap lama. Antarmuka produksi memakai PIN; perangkat tanpa sesi lama dihubungkan memakai kode aktivasi dari `db:prepare-pin`. Form login dan demo lama hanya tersisa pada dependency override pengembangan.

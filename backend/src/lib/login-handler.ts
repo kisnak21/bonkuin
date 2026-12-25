@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
-import { getHttpDb } from "@/db";
-import { apiTokens, users } from "@/db/schema";
+import { eq, sql } from "drizzle-orm";
+import { getHttpDb, withTransactionDb } from "@/db";
+import { apiTokens, personalAccess, users } from "@/db/schema";
+import { PersonalAccessError } from "./personal-access";
 import {
   DUMMY_PASSWORD_HASH,
   generateApiToken,
@@ -59,7 +60,14 @@ function createDrizzleLoginStore(): LoginStore {
       return rows[0] ?? null;
     },
     async insertApiToken(input) {
-      await getHttpDb().insert(apiTokens).values(input);
+      await withTransactionDb(async (tx) => {
+        await tx.execute(sql`select id from ${users} where ${users.id} = ${input.userId} for update`);
+        const [access] = await tx.select().from(personalAccess).where(eq(personalAccess.userId, input.userId)).limit(1);
+        if (access?.pinHash) {
+          throw new PersonalAccessError("PIN_LOGIN_REQUIRED", "Gunakan PIN atau kode pemulihan untuk membuka aplikasi.", 403);
+        }
+        await tx.insert(apiTokens).values(input);
+      }, { sensitiveErrors: true });
     },
   };
 }
@@ -131,6 +139,7 @@ export async function handleLogin(
       200,
     );
   } catch (error) {
+    if (error instanceof PersonalAccessError) return jsonError(error.code, error.message, error.status);
     return handleApiError("POST /api/login", error);
   }
 }

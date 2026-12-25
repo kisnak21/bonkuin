@@ -15,7 +15,7 @@ const sequence = z.object({ lastValue: id, isCalled: z.boolean() }).strict();
 
 export class BackupError extends Error {}
 
-const documentSchema = z.object({
+const legacyDocumentSchema = z.object({
   format: z.literal("bonkuin-app-data"),
   version: z.literal(1),
   createdAt: timestamp,
@@ -48,6 +48,17 @@ const documentSchema = z.object({
     }).strict()),
   }).strict(),
 }).strict();
+
+const currentDocumentSchema = legacyDocumentSchema.extend({
+  version: z.literal(2),
+  tables: legacyDocumentSchema.shape.tables.extend({
+    personalAccess: rows(z.object({
+      userId: id, accessId: z.string().regex(/^[0-9a-f]{32}$/), pinHash: z.string().nullable(),
+      recoveryHash: z.string().regex(/^[0-9a-f]{64}$/), createdAt: timestamp, updatedAt: timestamp,
+    }).strict()),
+  }).strict(),
+}).strict();
+const documentSchema = z.discriminatedUnion("version", [legacyDocumentSchema, currentDocumentSchema]);
 
 export type DatabaseBackup = z.output<typeof documentSchema>;
 

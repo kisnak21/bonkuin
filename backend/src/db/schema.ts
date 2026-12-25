@@ -30,6 +30,16 @@ export const apiTokens = pgTable("api_tokens", {
   expiresAt: timestamp("expires_at"),
 });
 
+export const personalAccess = pgTable("personal_access", {
+  userId: bigint("user_id", { mode: "number" }).primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  accessId: text("access_id").notNull().unique(),
+  pinHash: text("pin_hash"),
+  recoveryHash: text("recovery_hash").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const expenses = pgTable(
   "expenses",
   {

@@ -2,6 +2,8 @@
 
 Diperbarui pada `2026-12-23`. Target saat ini adalah APK untuk penggunaan pribadi. Implementasi sesi, pemulihan pengeluaran manual, dan signing sudah tersedia. Tes, analyze, build, migrasi, dan deploy tidak dijalankan dalam perubahan ini sesuai arahan pengguna.
 
+Pembaruan `2026-12-25`: alur produksi beralih ke PIN dan kode pemulihan. Terapkan [003_personal_access.sql](../backend/sql/003_personal_access.sql), deploy backend PIN, lalu gunakan mobile baru. Ikuti [panduan PIN](./PIN_ACCESS.md) untuk aktivasi melalui sesi lama atau kode dan pemulihan perangkat. Bagian login/password di bawah mencatat alur lama serta bootstrap operasional.
+
 Commit terkait adalah `51d44f5` untuk sesi dan pembatas login, `8accd7a` untuk pemulihan pengeluaran manual, serta `28f6230` untuk konfigurasi signing.
 
 Pemeriksaan debugging lanjutan pada `2026-12-23` berhasil menjalankan build debug, memasang APK, dan membuka aplikasi pada emulator Android 16 setelah perbaikan cache Kotlin. Pemeriksaan ini tidak menjalankan tes otomatis, build release, migrasi, atau deploy, dan tidak memverifikasi alur backend terbaru.

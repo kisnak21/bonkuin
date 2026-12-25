@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bonkuin/data/models/expense_model.dart';
 import 'package:bonkuin/data/repositories/expense_repository.dart';
 import 'package:bonkuin/data/repositories/split_bill_repository.dart';
@@ -29,11 +31,13 @@ class HomeScreen extends StatelessWidget {
     required this.expenseRepository,
     this.onTapAdd,
     this.onTapSplitBill,
+    this.onLock,
   });
 
   final ExpenseRepository expenseRepository;
   final VoidCallback? onTapAdd;
   final VoidCallback? onTapSplitBill;
+  final VoidCallback? onLock;
 
   Future<void> _openAddExpense(
     BuildContext context, {
@@ -67,6 +71,12 @@ class HomeScreen extends StatelessWidget {
   }
 
   Future<void> _confirmLogout(BuildContext context) async {
+    if (onLock != null) {
+      final homeBloc = context.read<HomeBloc>();
+      onLock!();
+      unawaited(homeBloc.flushPendingDeletions());
+      return;
+    }
     final authBloc = context.read<AuthBloc>();
     final homeBloc = context.read<HomeBloc>();
     if (await showLogoutConfirmationDialog(context)) {
@@ -141,6 +151,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                       onLogout: () => _confirmLogout(context),
+                      lockAction: onLock != null,
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     MonthlySummaryHeader(monthTotal: state.monthTotal),

@@ -12,12 +12,14 @@ class HomeTopBar extends StatelessWidget {
     required this.onPreviousMonth,
     required this.onNextMonth,
     required this.onLogout,
+    this.lockAction = false,
   });
 
   final String selectedMonth;
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
   final VoidCallback onLogout;
+  final bool lockAction;
 
   @override
   Widget build(BuildContext context) {
@@ -81,16 +83,16 @@ class HomeTopBar extends StatelessWidget {
             const SizedBox(width: AppSpacing.xs),
             Semantics(
               button: true,
-              label: 'Keluar',
+              label: lockAction ? 'Kunci aplikasi' : 'Keluar',
               child: IconButton(
                 constraints: const BoxConstraints(
                   minWidth: AppSpacing.minTouchTarget,
                   minHeight: AppSpacing.minTouchTarget,
                 ),
-                tooltip: 'Keluar',
+                tooltip: lockAction ? 'Kunci aplikasi' : 'Keluar',
                 onPressed: onLogout,
-                icon: const Icon(
-                  Icons.logout_outlined,
+                icon: Icon(
+                  lockAction ? Icons.lock_outline : Icons.logout_outlined,
                   size: 20,
                   color: AppColors.ink,
                 ),

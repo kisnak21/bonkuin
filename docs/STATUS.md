@@ -1,6 +1,6 @@
 # Status Proyek Bonkuin
 
-Terakhir diperbarui pada `2026-12-25`, mencakup ekspor/backup dan perbaikan startup emulator Windows. Target saat ini adalah penggunaan pribadi. Persiapan sesi, draft pengeluaran manual, dan signing dijelaskan dalam [panduan rilis pribadi](./PERSONAL_RELEASE.md).
+Terakhir diperbarui pada `2026-12-25`, mencakup PIN/kode pemulihan, ekspor/backup, dan perbaikan startup emulator Windows. Target saat ini adalah penggunaan pribadi. Alur akses terbaru dijelaskan dalam [panduan PIN](./PIN_ACCESS.md), sedangkan signing dan penerapan ada pada [panduan rilis pribadi](./PERSONAL_RELEASE.md).
 
 Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebutuhan dan kontrak API, sedangkan [specs](./superpowers/specs/) dan [plans](./superpowers/plans/) menyimpan desain serta rencana tahap awal.
 
@@ -24,6 +24,20 @@ Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebu
 Alamat API bawaan mobile adalah `https://bonkuin.vercel.app`. Keterangan deploy MVP berasal dari catatan sesi sebelumnya. Kondisi layanan dan versi yang sedang live tidak diperiksa ulang pada pembaruan ini.
 
 ## Sudah Diimplementasikan
+
+### PIN dan Kode Pemulihan
+
+- [x] Alur produksi tanpa form email/password: buat PIN enam angka, konfirmasi, lalu PIN pada pembukaan berikutnya.
+- [x] Vault per API, sesi dalam memori, dan counter/jeda PIN salah persisten.
+- [x] Kunci seluruh route ketika aplikasi ditinggalkan, pertahankan form/navigation, dan tombol Kunci aplikasi pada Beranda.
+- [x] Aktivasi memakai sesi lama atau kode pemulihan, mempertahankan ID akun dan transaksi. CLI menyiapkan kode aktivasi tanpa menanam kredensial ke APK.
+- [x] Setup/pemulihan disimpan sebelum request, mendukung retry setelah jawaban hilang, dan mencabut sesi lama secara transaksional.
+- [x] Endpoint PIN serta login password lama memakai lock akun yang sama. Respons `401` lama tidak menghapus sesi baru.
+- [x] Kode pemulihan ditampilkan dan dikonfirmasi sebelum masuk Beranda; backup format 2 menyertakan metadata akses dan pembaca tetap menerima format 1.
+- [ ] Terapkan `003_personal_access.sql`, deploy backend PIN, lalu gunakan mobile baru.
+- [ ] Verifikasi runtime setup/unlock/background/recovery serta pemulihan backup ketika pengguna mengizinkan pengujian kembali.
+
+Implementasi ditinjau melalui kode dan diff. Tes, analyze, build, migrasi, reset akses, serta deploy tidak dijalankan. CLI aktivasi tidak dijalankan pada database live. Panduan lengkap: [PIN dan pemulihan akses](./PIN_ACCESS.md).
 
 ### Fondasi dan Fitur MVP
 
@@ -156,6 +170,7 @@ Status ini berdasarkan laporan pengguna. Database, kredensial, dan pencabutan to
 Bagian ini berisi pekerjaan penerapan, terpisah dari implementasi yang sudah selesai.
 
 - [ ] Deploy backend yang mencakup idempotensi, edit pengeluaran, riwayat split bill, kategori porsi pribadi, serta sesi dan pembatas login.
+- [ ] Terapkan migrasi PIN `003_personal_access.sql` dan deploy endpoint `/api/access/setup` serta `/api/access/unlock` sebelum mobile PIN.
 - [ ] Buat dan pasang APK release pribadi yang mencakup seluruh perbaikan, setelah backup kunci signing lokal. APK debug sudah berhasil dijalankan pada emulator.
 - [ ] Konfirmasi penggunaan fitur terbaru pada lingkungan tujuan setelah penerapan.
 - [ ] Verifikasi perubahan terakhir cache/draft, fitur perbaikan 4, dan persiapan rilis pribadi ketika pengguna mengizinkan pengujian kembali.
@@ -190,3 +205,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | Perbaikan build Windows | Build debug, pemasangan, startup Flutter, dan proses/aktivitas Android terkonfirmasi | Emulator Android 16/API 36, tanpa tes otomatis atau build release |
 | CSV dan backup | Peninjauan kode/diff CSV; backup nyata dibuat dan arsip berhasil dibuka | Pemilih simpan/bagikan CSV dan pemulihan database belum diverifikasi lewat runtime; tanpa tes otomatis atau build baru |
 | Startup emulator setelah perpindahan SDK | Error path AVD lama direproduksi; worker desktop menjalankan emulator, boot selesai, daemon VS Code mencatat perangkat, dan pengguna mengonfirmasi perangkat muncul | Tanpa tes otomatis, analyze, atau build aplikasi |
+| PIN dan pemulihan akses | Peninjauan kode/diff dan format Dart; dependency cryptography ditambahkan | Tanpa tes, analyze, build, migrasi, reset akses, atau deploy; alur runtime belum diverifikasi |

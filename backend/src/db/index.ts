@@ -63,9 +63,11 @@ export async function executeTransactionWithClient<TTx, T>(
   pool: PoolLike,
   db: TransactionRunner<TTx>,
   work: (tx: TTx) => Promise<T>,
+  options: { sensitiveErrors?: boolean } = {},
 ): Promise<T> {
   pool.on("error", (err) => {
-    console.error("Neon pool error:", sanitizeDatabaseError(err));
+    if (options.sensitiveErrors) console.error("Neon private transaction pool error.");
+    else console.error("Neon pool error:", sanitizeDatabaseError(err));
   });
 
   let workFailed = false;
@@ -91,10 +93,11 @@ export async function executeTransactionWithClient<TTx, T>(
  */
 export async function withTransactionDb<T>(
   work: (tx: BonkuinTransactionClient) => Promise<T>,
+  options: { sensitiveErrors?: boolean } = {},
 ): Promise<T> {
   const pool = new Pool({ connectionString: requireDatabaseUrl() });
   const db = drizzleServerless({ client: pool, schema });
-  return executeTransactionWithClient(pool, db, work);
+  return executeTransactionWithClient(pool, db, work, options);
 }
 
 /**

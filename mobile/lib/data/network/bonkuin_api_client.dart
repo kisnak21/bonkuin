@@ -106,12 +106,20 @@ class BonkuinApiClient {
     bool invalidateSessionOnUnauthorized = true,
   }) async {
     final headers = <String, String>{'accept': 'application/json'};
+    String? requestToken;
+    final memoryStorage = _sessionStorage;
+    final requestGeneration = memoryStorage is MemorySessionStorage
+        ? memoryStorage.generation
+        : null;
     if (idempotencyKey != null) headers['idempotency-key'] = idempotencyKey;
 
     if (authenticated) {
       final token = await _sessionStorage.readToken();
+      requestToken = token;
       if (token == null || token.isEmpty) {
-        if (invalidateSessionOnUnauthorized) await _expireSession();
+        if (invalidateSessionOnUnauthorized) {
+          await _expireSession(requestToken, requestGeneration);
+        }
         throw const ApiException(
           statusCode: 401,
           code: 'UNAUTHORIZED',
@@ -168,6 +176,8 @@ class BonkuinApiClient {
       response,
       authenticated: authenticated,
       invalidateSessionOnUnauthorized: invalidateSessionOnUnauthorized,
+      requestToken: requestToken,
+      requestGeneration: requestGeneration,
     );
   }
 
@@ -204,6 +214,8 @@ class BonkuinApiClient {
     http.Response response, {
     required bool authenticated,
     required bool invalidateSessionOnUnauthorized,
+    required String? requestToken,
+    required int? requestGeneration,
   }) async {
     String? errorCode;
     String? errorMessage;
@@ -223,7 +235,9 @@ class BonkuinApiClient {
 
     final status = response.statusCode;
     if (authenticated && status == 401) {
-      if (invalidateSessionOnUnauthorized) await _expireSession();
+      if (invalidateSessionOnUnauthorized) {
+        await _expireSession(requestToken, requestGeneration);
+      }
       return const ApiException(
         statusCode: 401,
         code: 'UNAUTHORIZED',
@@ -254,8 +268,14 @@ class BonkuinApiClient {
     );
   }
 
-  Future<void> _expireSession() async {
-    await _sessionStorage.clear();
+  Future<void> _expireSession(String? requestToken, int? generation) async {
+    final storage = _sessionStorage;
+    if (storage is MemorySessionStorage && generation != null) {
+      if (!storage.clearIfCurrent(requestToken, generation)) return;
+    } else {
+      if (await storage.readToken() != requestToken) return;
+      await storage.clear();
+    }
     onUnauthorized?.call();
   }
 

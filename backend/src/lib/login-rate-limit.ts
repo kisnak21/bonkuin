@@ -7,7 +7,11 @@ import { loginRateLimits } from "@/db/schema";
 export type LoginRateLimiter = (request: Request, email: string) => Promise<number | null>;
 
 // Atomic database counters survive cold starts and concurrent Vercel instances.
-export const checkLoginRateLimit: LoginRateLimiter = async (request, email) => {
+export async function checkAuthRateLimit(
+  request: Request,
+  identity: string,
+  limits: { account: number; ip: number; scope?: string } = { account: 10, ip: 30 },
+): Promise<number | null> {
   const db = getHttpDb();
   // Vercel overwrites this header. Other hosts share a bucket until a trusted
   // proxy is configured; arbitrary client-supplied IP headers are never trusted.
@@ -15,9 +19,10 @@ export const checkLoginRateLimit: LoginRateLimiter = async (request, email) => {
     ? request.headers.get("x-forwarded-for")?.split(",")[0].trim()
     : undefined;
   const address = forwarded && isIP(forwarded) ? forwarded : "shared";
+  const scope = limits.scope ? `${limits.scope}:` : "";
   const buckets = [
-    { identity: `ip:${address}`, limit: 30 },
-    { identity: `account:${email}`, limit: 10 },
+    { identity: `${scope}ip:${address}`, limit: limits.ip },
+    { identity: `${scope}account:${identity}`, limit: limits.account },
   ];
   for (const bucket of buckets) {
     const key = createHash("sha256").update(bucket.identity).digest("hex");
@@ -43,4 +48,7 @@ export const checkLoginRateLimit: LoginRateLimiter = async (request, email) => {
     where ${loginRateLimits.resetsAt} < now() - interval '1 day' limit 100
   )`);
   return null;
-};
+}
+
+export const checkLoginRateLimit: LoginRateLimiter = (request, email) =>
+  checkAuthRateLimit(request, email);

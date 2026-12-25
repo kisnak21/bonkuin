@@ -20,11 +20,11 @@ Implementasi CSV ditinjau melalui kode dan diff, tanpa tes, analyze, atau build 
 
 Backup dijalankan melalui CLI backend oleh pemilik database. Koneksi PostgreSQL dan kunci enkripsi tetap berada di lingkungan backend, tanpa menambah akses seluruh database pada aplikasi mobile.
 
-Arsip versi 1 mencakup seluruh baris aplikasi pada tabel `users`, `expenses`, `split_bills`, `split_bill_items`, dan `idempotency_requests`. Akun mencakup hash password agar dapat dipulihkan. Token sesi dan counter login tidak dicadangkan. Draft yang belum dikirim dan cache perangkat tetap berada pada perangkat.
+Format data `1` mencakup seluruh baris aplikasi pada tabel `users`, `expenses`, `split_bills`, `split_bill_items`, dan `idempotency_requests`. Format data `2` menambah `personal_access`, termasuk identitas akses, hash PIN, serta hash kode pemulihan. Akun juga mencakup hash password lama. Pembaca menerima kedua format; writer memakai format 1 bila tabel PIN belum ada, sehingga backup sebelum migrasi tetap tersedia. Token sesi dan counter login tidak dicadangkan. Draft dan vault PIN perangkat tetap berada pada perangkat.
 
 Semua tabel dibaca dalam satu transaksi `REPEATABLE READ READ ONLY` agar salinan konsisten saat aplikasi sedang dipakai. Batasnya `100.000` baris per tabel dan `64 MiB` JSON sebelum kompresi. Pelampauan batas menghentikan pembuatan arsip; data tidak dipotong diam-diam.
 
-Data dikompresi dengan gzip lalu dienkripsi memakai AES-256-GCM dari `node:crypto`, dengan nonce baru per arsip dan kunci acak 32 byte. File arsip berekstensi `.bonkuin-backup`. Kunci disimpan sebagai file `.bonkuin-key`; nilai kunci tidak dicetak. Direktori `.backups/`, arsip, dan file kunci diabaikan Git.
+Data dikompresi dengan gzip lalu dienkripsi memakai AES-256-GCM dari `node:crypto`, dengan nonce baru per arsip dan kunci acak 32 byte. Envelope enkripsi tetap versi 1 untuk kedua format data. File arsip berekstensi `.bonkuin-backup`. Kunci disimpan sebagai file `.bonkuin-key`; nilai kunci tidak dicetak. Direktori `.backups/`, arsip, dan file kunci diabaikan Git. Kode pemulihan plaintext tidak masuk arsip.
 
 ### Membuat Backup
 
@@ -55,7 +55,7 @@ Perintah ini membuka dan memvalidasi arsip lokal tanpa koneksi database. Tambahk
 
 ### Memulihkan ke Database Kosong
 
-1. Siapkan database pemulihan terpisah. Terapkan skema Drizzle saat ini beserta tabel idempotensi dan counter login. Jangan jalankan seed atau aplikasi pada target sebelum pemulihan.
+1. Siapkan database pemulihan terpisah. Terapkan skema Drizzle saat ini beserta tabel idempotensi, counter login, dan `personal_access`. Jangan jalankan seed atau aplikasi pada target sebelum pemulihan.
 2. Isi `RESTORE_DATABASE_URL` dalam environment lokal dengan URL target. Biarkan URL sumber tetap tersedia agar pemeriksaan sumber/target dapat bekerja. Target yang sama dengan sumber yang dikonfigurasi ditolak, termasuk alias pooled/direct Neon.
 3. Jalankan dari `backend/` dengan arsip dan kunci yang sesuai:
 
@@ -63,14 +63,14 @@ Perintah ini membuka dan memvalidasi arsip lokal tanpa koneksi database. Tambahk
 bun --env-file=.env.local run db:restore-backup --file ../.backups/NAMA-ARSIP.bonkuin-backup
 ```
 
-Pemulihan memvalidasi enkripsi, versi, dan tipe data sebelum menghubungi target. Tabel target dikunci dan seluruh tujuh tabel aplikasi harus kosong. Data dimasukkan berurutan dalam satu transaksi, mempertahankan ID serta riwayat idempotensi. Posisi sequence asli ikut dicadangkan agar transaksi berikutnya tidak memakai ID yang pernah digunakan lalu dihapus. Tidak tersedia opsi menimpa atau menghapus data target.
+Pemulihan memvalidasi enkripsi, versi, dan tipe data sebelum menghubungi target. Tabel target dikunci dan seluruh delapan tabel aplikasi harus kosong. Data dimasukkan berurutan dalam satu transaksi, mempertahankan ID serta riwayat idempotensi. Posisi sequence asli ikut dicadangkan agar transaksi berikutnya tidak memakai ID yang pernah digunakan lalu dihapus. Tidak tersedia opsi menimpa atau menghapus data target.
 
-Sesudah pemulihan, arahkan backend ke database yang dipulihkan dan masuk kembali. Password mengikuti snapshot; gunakan CLI rotasi password yang sudah tersedia jika perlu menggantinya. Token sesi lama tidak dipulihkan. Arahkan lingkungan pemulihan ke URL API terpisah saat memeriksa hasil agar cache/draft perangkat produksi tetap terpisah.
+Sesudah pemulihan, arahkan backend ke database yang dipulihkan dan hubungkan aplikasi kembali. Format 2 memulihkan konfigurasi PIN/kode sesuai snapshot. Format 1 tidak mempunyai metadata PIN; siapkan aktivasi lewat `db:prepare-pin`. Jika kode snapshot tidak dimiliki, reset operasional PIN dapat dilakukan secara sengaja pada target melalui panduan [PIN dan pemulihan](./PIN_ACCESS.md). Rotasi password lama tidak mereset PIN. Token sesi lama tidak dipulihkan. Gunakan URL API pemulihan terpisah agar cache/draft perangkat produksi tetap terpisah.
 
 ### Pemakaian dan Status Verifikasi
 
 Backup bersifat manual. Buat arsip sebelum migrasi/perubahan besar dan salin berkala ke media lain. Tidak ada penghapusan otomatis arsip lama atau penjadwalan baru.
 
-Backup pertama berhasil dibuat pada `2026-12-23` dan dibuka kembali melalui `db:backup-info`: `1` akun, `5` pengeluaran, `1` split bill, `2` item, dan `0` request idempotensi. Nilai kredensial dan isi catatan tidak ditampilkan. Pemulihan ke database target belum dijalankan; prosedur tersebut baru ditinjau melalui kode. Tes otomatis, analyze, dan build tidak dijalankan.
+Backup pertama format 1 berhasil dibuat pada `2026-12-23` dan dibuka kembali melalui `db:backup-info`: `1` akun, `5` pengeluaran, `1` split bill, `2` item, dan `0` request idempotensi. Nilai kredensial dan isi catatan tidak ditampilkan. Format 2 dan pemulihan ke database target belum dijalankan; perubahan tersebut ditinjau melalui kode. Tes otomatis, analyze, dan build tidak dijalankan.
 
 Format ini adalah backup data aplikasi pada skema Bonkuin saat ini. Pengaturan layanan Neon, role/izin PostgreSQL, objek database lain, environment deployment, kunci signing APK, dan data lokal perangkat tidak termasuk dalam arsip ini.

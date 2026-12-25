@@ -53,6 +53,8 @@ export async function readDatabaseBackup(connectionString: string): Promise<Data
   return withBackupDatabase(connectionString, async (tx) => {
     await tx.execute(sql`set transaction isolation level repeatable read read only`);
     await tx.execute(sql`set local statement_timeout = '60s'`);
+    const accessTable = await tx.execute<{ present: boolean }>(sql`select to_regclass('personal_access') is not null as present`);
+    const hasPersonalAccess = accessTable.rows[0]?.present === true;
     const tables = {
       users: await tx.select().from(schema.users).orderBy(schema.users.id).limit(MAX_BACKUP_ROWS + 1),
       expenses: await tx.select().from(schema.expenses).orderBy(schema.expenses.id).limit(MAX_BACKUP_ROWS + 1),
@@ -61,6 +63,8 @@ export async function readDatabaseBackup(connectionString: string): Promise<Data
       idempotencyRequests: await tx.select().from(schema.idempotencyRequests)
         .orderBy(schema.idempotencyRequests.userId, schema.idempotencyRequests.operation, schema.idempotencyRequests.key)
         .limit(MAX_BACKUP_ROWS + 1),
+      ...(hasPersonalAccess ? { personalAccess: await tx.select().from(schema.personalAccess)
+        .orderBy(schema.personalAccess.userId).limit(MAX_BACKUP_ROWS + 1) } : {}),
     };
     const sequences: Record<string, { lastValue: number; isCalled: boolean }> = {};
     for (const { key, name } of serialTables) {
@@ -72,7 +76,7 @@ export async function readDatabaseBackup(connectionString: string): Promise<Data
       sequences[key] = { lastValue: Number(row.value), isCalled: row.is_called };
     }
     return parseBackupDocument(JSON.parse(JSON.stringify({
-      format: "bonkuin-app-data", version: 1, createdAt: new Date(), tables, sequences,
+      format: "bonkuin-app-data", version: hasPersonalAccess ? 2 : 1, createdAt: new Date(), tables, sequences,
     })));
   });
 }
@@ -91,18 +95,21 @@ export async function restoreDatabaseBackup(connectionString: string, backup: Da
     // write from racing the emptiness checks and the inserts below.
     await tx.execute(sql`lock table ${schema.users}, ${schema.apiTokens}, ${schema.expenses},
       ${schema.splitBills}, ${schema.splitBillItems}, ${schema.idempotencyRequests},
-      ${schema.loginRateLimits} in access exclusive mode nowait`);
+      ${schema.loginRateLimits}, ${schema.personalAccess} in access exclusive mode nowait`);
     const occupied = await tx.execute<{ occupied: boolean }>(sql`select (
       exists(select 1 from ${schema.users}) or exists(select 1 from ${schema.apiTokens}) or
       exists(select 1 from ${schema.expenses}) or exists(select 1 from ${schema.splitBills}) or
       exists(select 1 from ${schema.splitBillItems}) or exists(select 1 from ${schema.idempotencyRequests}) or
-      exists(select 1 from ${schema.loginRateLimits})
+      exists(select 1 from ${schema.loginRateLimits}) or exists(select 1 from ${schema.personalAccess})
     ) as occupied`);
     if (occupied.rows[0]?.occupied !== false) {
       throw new BackupError("Pemulihan ditolak: seluruh tabel target harus kosong. Tidak ada data yang dihapus.");
     }
     const tables = backup.tables;
     await insertBatches(tables.users, (batch) => tx.insert(schema.users).values(batch));
+    if (backup.version === 2) {
+      await insertBatches(backup.tables.personalAccess, (batch) => tx.insert(schema.personalAccess).values(batch));
+    }
     await insertBatches(tables.expenses, (batch) => tx.insert(schema.expenses).values(batch));
     await insertBatches(tables.splitBills, (batch) => tx.insert(schema.splitBills).values(batch));
     await insertBatches(tables.splitBillItems, (batch) => tx.insert(schema.splitBillItems).values(batch));

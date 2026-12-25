@@ -26,3 +26,4 @@ coverage/
 .backups/
 *.bonkuin-backup
 *.bonkuin-key
+*.bonkuin-recovery

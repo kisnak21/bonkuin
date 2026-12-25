@@ -12,11 +12,55 @@ abstract interface class SessionStorage {
   Future<void> clear();
 }
 
+/// Production PIN sessions stay in memory; the vault owns durable credentials.
+class MemorySessionStorage implements SessionStorage {
+  String? _token;
+  UserModel? _user;
+  int generation = 0;
+
+  void markLocked() => generation++;
+
+  void setSession(String token, UserModel user) {
+    generation++;
+    _token = token;
+    _user = user;
+  }
+
+  bool clearIfCurrent(String? token, int expectedGeneration) {
+    if (generation != expectedGeneration || _token != token) return false;
+    generation++;
+    _token = null;
+    _user = null;
+    return true;
+  }
+
+  @override
+  Future<String?> readToken() async => _token;
+  @override
+  Future<UserModel?> readUser() async => _user;
+  @override
+  Future<void> writeToken(String token) async {
+    generation++;
+    _token = token;
+  }
+
+  @override
+  Future<void> writeUser(UserModel user) async {
+    generation++;
+    _user = user;
+  }
+
+  @override
+  Future<void> clear() async {
+    generation++;
+    _token = null;
+    _user = null;
+  }
+}
+
 /// Secure keystore/keychain-backed implementation using [FlutterSecureStorage].
 class SecureSessionStorage implements SessionStorage {
-  const SecureSessionStorage({
-    this._storage = const FlutterSecureStorage(),
-  });
+  const SecureSessionStorage({this._storage = const FlutterSecureStorage()});
 
   static const String _tokenKey = 'bonkuin_api_token';
   static const String _userKey = 'bonkuin_auth_user';
