@@ -1,11 +1,11 @@
 {
-    "name": "bonkuin",
-    "short_name": "bonkuin",
+    "name": "Bonkuin",
+    "short_name": "Bonkuin",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F7FAFC",
+    "theme_color": "#38BDF8",
+    "description": "Catatan pengeluaran pribadi dan pembagian tagihan dalam Rupiah.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -33,7 +33,9 @@ bun --env-file=.env.local run db:rotate-password
 
 Perintah tersebut memperbarui password dan mencabut seluruh token akun itu dalam satu transaksi. Akun yang tidak ditemukan tidak diubah. Untuk membuat akun baru, gunakan `db:seed`; menjalankan seed ulang mempertahankan password akun yang sudah ada.
 
-Pengguna sudah melaporkan migrasi database dan pergantian password baru selesai. Deploy backend belum dikonfirmasi. Kredensial dan pencabutan token lama tidak diperiksa ulang oleh agent.
+Pengguna sudah melaporkan migrasi database dan pergantian password baru selesai, lalu deploy backend terbaru pada `2026-12-25` setelah implementasi PIN. Versi live, kredensial, dan pencabutan token lama tidak diperiksa ulang oleh agent.
+
+Ikon launcher dan label kini memakai identitas Bonkuin; panduan satu layar muncul pada pemakaian pertama versi baru. Resource native perlu masuk ke build mobile berikutnya. Detail sumber ikon dan alur panduan ada pada [identitas dan pemakaian pertama](./BRANDING_AND_FIRST_USE.md).
 
 ## Signing APK Pribadi
 

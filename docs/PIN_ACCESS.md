@@ -1,6 +1,6 @@
 # PIN dan pemulihan akses Bonkuin
 
-Status implementasi per `2026-12-25`. Alur produksi mobile memakai PIN enam angka buatan pengguna. Endpoint, migrasi, vault, dan antarmuka sudah disiapkan; migrasi/deploy serta alur runtime baru belum dijalankan. Tidak menjalankan tes, analyze, atau build aplikasi pada perubahan ini.
+Status per `2026-12-25`. Alur produksi mobile memakai PIN enam angka buatan pengguna. Pengguna melaporkan akses sudah aman dan backend terbaru sudah dideploy. Agent belum memeriksa detail versi live atau menjalankan ulang alur runtime. Panduan penerapan di bawah tetap berlaku untuk lingkungan baru. Tidak menjalankan tes, analyze, atau build aplikasi pada perubahan ini.
 
 ## Alur sehari-hari
 

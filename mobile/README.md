@@ -6,6 +6,8 @@ Aplikasi Flutter untuk mencatat pengeluaran harian, melihat laporan bulanan, dan
 
 Status per `2026-12-25`, mencakup alur PIN pribadi.
 
+- [x] Nama tampilan Bonkuin serta ikon struk sendiri pada Android, iOS, dan web, termasuk adaptive/themed icon Android.
+- [x] Panduan pertama satu layar dengan tiga tips, bisa dilewati dan tersimpan per akun/API agar tidak muncul setiap membuka PIN.
 - [x] Buat PIN enam angka, konfirmasi, dan buka kembali memakai PIN. Form email/password tidak digunakan pada alur produksi.
 - [x] Kode aktivasi/pemulihan untuk data lama, pergantian HP, atau PIN yang terlupa, dengan konfirmasi penyimpanan kode baru.
 - [x] Overlay kunci di atas seluruh route, kunci saat aplikasi ditinggalkan, dan tombol Kunci aplikasi di Beranda.
@@ -24,7 +26,9 @@ Status per `2026-12-25`, mencakup alur PIN pribadi.
 
 Implementasi terbaru memerlukan backend yang telah diperbarui dan APK release baru. Pada `2026-12-23`, build debug, pemasangan, dan startup melalui `flutter run` berhasil pada emulator Android 16. Tes otomatis, pemeriksaan alur fitur terbaru, serta build release belum dijalankan. Riwayat verifikasi tercatat dalam [status proyek](../docs/STATUS.md).
 
-Untuk PIN, terapkan migrasi `003_personal_access.sql` dan deploy backend terlebih dahulu. Perangkat yang masih mempunyai sesi lama dapat membuat PIN langsung; instalasi bersih perlu kode aktivasi sekali. Langkah lengkap ada dalam [panduan PIN](../docs/PIN_ACCESS.md). Alur runtime PIN belum dijalankan pada perubahan ini.
+Pengguna melaporkan backend PIN sudah dideploy pada `2026-12-25`; agent tidak memeriksa versi live ulang. Untuk lingkungan baru, migrasi `003_personal_access.sql` dan endpoint PIN tetap diperlukan. Perangkat yang masih mempunyai sesi lama dapat membuat PIN langsung; instalasi bersih perlu kode aktivasi sekali. Langkah lengkap ada dalam [panduan PIN](../docs/PIN_ACCESS.md).
+
+Panduan awal muncul sekali setelah PIN/kode pemulihan selesai. Pilih `Buka Beranda` atau `Lewati panduan` untuk melanjutkan. Ikon dan nama launcher mengikuti paket aplikasi, sehingga perlu menghentikan run lama lalu menjalankan `flutter run` kembali. Sumber ikon dan cara ekspor ulang ada pada [panduan identitas aplikasi](../docs/BRANDING_AND_FIRST_USE.md). Build/pemasangan dan runtime panduan baru belum dijalankan oleh agent.
 
 ## Menjalankan Aplikasi
 

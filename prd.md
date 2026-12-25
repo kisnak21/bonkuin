@@ -63,6 +63,7 @@ Target saat ini adalah penggunaan pribadi. Sesi berbatas waktu, logout server, p
    * Kode pemulihan terpisah ditampilkan dan harus dikonfirmasi sudah disimpan sebelum masuk Beranda. Pembukaan berikutnya memakai PIN; form email/password tidak digunakan pada alur produksi.
    * Vault per API disimpan terenkripsi di perangkat, sementara Bearer produksi berada dalam memori. Kunci saat aplikasi ditinggalkan dan tombol Kunci aplikasi mempertahankan state halaman di bawah overlay yang menutup seluruh Navigator.
    * Lima PIN salah memberi jeda persisten. Lupa PIN atau pindah HP memakai kode pemulihan, memutar identitas/kode, serta mencabut sesi lama tanpa mengubah ID akun/transaksi. Lihat [panduan PIN](./docs/PIN_ACCESS.md).
+   * Sesudah akses pertama, satu layar panduan memperkenalkan Catat, Split Bill, serta riwayat/CSV. Buka Beranda atau Lewati panduan menandainya selesai per akun/API pada perangkat. Membuka PIN lagi tidak mengulang panduan.
 2. **`HomeScreen`**
    * Header ringkasan total pengeluaran bulan berjalan (rata kiri, angka besar tabular) dengan pemilih bulan (`YYYY-MM`).
    * Dua tombol aksi cepat dengan lebar asimetris: `+ Catat` (lebih lebar, aksen `#38BDF8`) dan `Split Bill` (sekunder, border `#E2E8F0`).

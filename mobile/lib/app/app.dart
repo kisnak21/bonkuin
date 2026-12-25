@@ -23,6 +23,7 @@ import 'package:bonkuin/features/auth/login_screen.dart';
 import 'package:bonkuin/features/home/bloc/home_bloc.dart';
 import 'package:bonkuin/features/home/bloc/home_event.dart';
 import 'package:bonkuin/features/home/home_screen.dart';
+import 'package:bonkuin/features/onboarding/first_use_gate.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -188,7 +189,15 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
     theme: AppTheme.light(),
     builder: _access == null
         ? null
-        : (context, child) => AccessGate(controller: _access!, child: child!),
+        : (context, child) => AccessGate(
+            controller: _access!,
+            child: FirstUseGate(
+              userId: _access!.user?.id,
+              apiBaseUrl: widget.apiBaseUrl,
+              storageFactory: widget.userDataStorageFactory,
+              child: child!,
+            ),
+          ),
     home:
         widget.home ??
         (_access != null

@@ -1,6 +1,6 @@
 # Status Proyek Bonkuin
 
-Terakhir diperbarui pada `2026-12-25`, mencakup PIN/kode pemulihan, ekspor/backup, dan perbaikan startup emulator Windows. Target saat ini adalah penggunaan pribadi. Alur akses terbaru dijelaskan dalam [panduan PIN](./PIN_ACCESS.md), sedangkan signing dan penerapan ada pada [panduan rilis pribadi](./PERSONAL_RELEASE.md).
+Terakhir diperbarui pada `2026-12-25`, mencakup ikon/nama Bonkuin, panduan pertama, PIN/kode pemulihan, ekspor/backup, dan perbaikan startup emulator Windows. Target saat ini adalah penggunaan pribadi. Alur akses terbaru dijelaskan dalam [panduan PIN](./PIN_ACCESS.md), sedangkan signing dan penerapan ada pada [panduan rilis pribadi](./PERSONAL_RELEASE.md).
 
 Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebutuhan dan kontrak API, sedangkan [specs](./superpowers/specs/) dan [plans](./superpowers/plans/) menyimpan desain serta rencana tahap awal.
 
@@ -25,6 +25,17 @@ Alamat API bawaan mobile adalah `https://bonkuin.vercel.app`. Keterangan deploy 
 
 ## Sudah Diimplementasikan
 
+### Identitas Aplikasi dan Panduan Pertama
+
+- [x] Ikon struk Bonkuin untuk launcher Android, asset catalog iOS, serta favicon/manifest web.
+- [x] Android adaptive icon dan lapisan monochrome; semua nama tampilan memakai `Bonkuin`.
+- [x] Sumber SVG dan script ekspor ulang, tanpa dependency mobile tambahan.
+- [x] Panduan satu layar berisi Catat, Split Bill, serta riwayat/CSV, dengan tombol lanjut dan lewati.
+- [x] Status panduan per akun/API disimpan lokal, dengan state Navigator tetap hidup di bawah panduan dan kunci PIN tetap berlaku.
+- [ ] Build/pemasangan mobile untuk memeriksa launcher baru dan runtime panduan.
+
+Asset diekspor dan PNG utama ditinjau secara visual. Dart diformat dan diff ditinjau, tanpa tes, analyze, atau build aplikasi. Rincian ada dalam [panduan identitas dan pemakaian pertama](./BRANDING_AND_FIRST_USE.md).
+
 ### PIN dan Kode Pemulihan
 
 - [x] Alur produksi tanpa form email/password: buat PIN enam angka, konfirmasi, lalu PIN pada pembukaan berikutnya.
@@ -34,7 +45,7 @@ Alamat API bawaan mobile adalah `https://bonkuin.vercel.app`. Keterangan deploy 
 - [x] Setup/pemulihan disimpan sebelum request, mendukung retry setelah jawaban hilang, dan mencabut sesi lama secara transaksional.
 - [x] Endpoint PIN serta login password lama memakai lock akun yang sama. Respons `401` lama tidak menghapus sesi baru.
 - [x] Kode pemulihan ditampilkan dan dikonfirmasi sebelum masuk Beranda; backup format 2 menyertakan metadata akses dan pembaca tetap menerima format 1.
-- [ ] Terapkan `003_personal_access.sql`, deploy backend PIN, lalu gunakan mobile baru.
+- [x] Deploy backend terbaru termasuk alur PIN dilaporkan selesai oleh pengguna pada `2026-12-25`.
 - [ ] Verifikasi runtime setup/unlock/background/recovery serta pemulihan backup ketika pengguna mengizinkan pengujian kembali.
 
 Implementasi ditinjau melalui kode dan diff. Tes, analyze, build, migrasi, reset akses, serta deploy tidak dijalankan. CLI aktivasi tidak dijalankan pada database live. Panduan lengkap: [PIN dan pemulihan akses](./PIN_ACCESS.md).
@@ -162,6 +173,7 @@ Pemakaian, cakupan, batas ukuran, dan prosedur pemulihan tersedia di [panduan ek
 
 - [x] Migrasi database dilaporkan selesai oleh pengguna setelah perbaikan build Windows.
 - [x] Pergantian password baru dilaporkan selesai oleh pengguna pada sesi yang sama.
+- [x] Pengguna melaporkan akses sudah aman dan backend terbaru telah dideploy setelah implementasi PIN pada `2026-12-25`. Detail commit live dan runtime tidak diperiksa ulang oleh agent.
 
 Status ini berdasarkan laporan pengguna. Database, kredensial, dan pencabutan token lama tidak diperiksa ulang pada pembaruan ini.
 
@@ -169,8 +181,7 @@ Status ini berdasarkan laporan pengguna. Database, kredensial, dan pencabutan to
 
 Bagian ini berisi pekerjaan penerapan, terpisah dari implementasi yang sudah selesai.
 
-- [ ] Deploy backend yang mencakup idempotensi, edit pengeluaran, riwayat split bill, kategori porsi pribadi, serta sesi dan pembatas login.
-- [ ] Terapkan migrasi PIN `003_personal_access.sql` dan deploy endpoint `/api/access/setup` serta `/api/access/unlock` sebelum mobile PIN.
+- [ ] Konfirmasi detail versi backend yang sudah dilaporkan dideploy terhadap commit tujuan; agent belum melakukan pemeriksaan live ulang.
 - [ ] Buat dan pasang APK release pribadi yang mencakup seluruh perbaikan, setelah backup kunci signing lokal. APK debug sudah berhasil dijalankan pada emulator.
 - [ ] Konfirmasi penggunaan fitur terbaru pada lingkungan tujuan setelah penerapan.
 - [ ] Verifikasi perubahan terakhir cache/draft, fitur perbaikan 4, dan persiapan rilis pribadi ketika pengguna mengizinkan pengujian kembali.
@@ -206,3 +217,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | CSV dan backup | Peninjauan kode/diff CSV; backup nyata dibuat dan arsip berhasil dibuka | Pemilih simpan/bagikan CSV dan pemulihan database belum diverifikasi lewat runtime; tanpa tes otomatis atau build baru |
 | Startup emulator setelah perpindahan SDK | Error path AVD lama direproduksi; worker desktop menjalankan emulator, boot selesai, daemon VS Code mencatat perangkat, dan pengguna mengonfirmasi perangkat muncul | Tanpa tes otomatis, analyze, atau build aplikasi |
 | PIN dan pemulihan akses | Peninjauan kode/diff dan format Dart; dependency cryptography ditambahkan | Tanpa tes, analyze, build, migrasi, reset akses, atau deploy; alur runtime belum diverifikasi |
+| Identitas dan panduan pertama | Ekspor ikon dan peninjauan visual PNG utama, kode/diff, serta format Dart | Tanpa tes, analyze, build/pemasangan aplikasi atau pemeriksaan runtime panduan |
