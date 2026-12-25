@@ -1,6 +1,8 @@
 # OS & editor files
 .DS_Store
 Thumbs.db
+# Machine-specific SDK/environment overrides; shared tasks remain tracked.
+.vscode/settings.json
 
 # Superpowers scratch ledger workspace
 .superpowers/

@@ -106,11 +106,12 @@ Pemeriksaan ini hanya mencakup build debug, pemasangan, dan startup aplikasi. Te
 ### Startup Emulator Setelah Perpindahan SDK, 25 Desember 2026
 
 - [x] Mereproduksi exit code `1`: `Unknown AVD name` karena environment proses masih menunjuk folder AVD lama setelah perpindahan SDK, sementara environment Windows tersimpan sudah benar.
-- [x] Launcher PowerShell membaca ulang environment tersimpan dan menjalankan emulator sebagai proses terpisah dari terminal. AVD yang sedang berjalan tidak diluncurkan ulang.
+- [x] Launcher PowerShell membaca ulang environment tersimpan dan menyerahkan startup ke shell desktop Windows. Pemanggilan `Start-Process` langsung sebelumnya belum cukup karena proses ikut menerima shutdown saat sesi editor ditutup. AVD yang sedang berjalan tidak diluncurkan ulang.
 - [x] Task VS Code `Android: Jalankan emulator` dan panduan penggunaan tersedia tanpa menyimpan path SDK mesin ke konfigurasi proyek.
-- [x] AVD Android 16/API 36 selesai boot dan dikenali ADB serta Flutter setelah proses launcher berakhir. Pemanggilan launcher berikutnya memakai AVD yang sama tanpa duplikasi.
+- [x] Environment daemon Dart/Flutter diselaraskan melalui `.vscode/settings.json` lokal yang diabaikan Git. Daemon VS Code kini mengenali AVD `Pixel_8_API_36`.
+- [x] AVD Android 16/API 36 selesai boot dan daemon VS Code mencatat `device.added` untuk `emulator-5554`. Pengguna mengonfirmasi perangkat sudah muncul di pemilih perangkat.
 
-Simpan pekerjaan lalu tutup seluruh jendela VS Code dan buka kembali setelah memindahkan SDK agar daemon bawaan menerima environment terbaru. Data AVD dipertahankan. Tidak menjalankan tes otomatis, analyze, atau build aplikasi pada perbaikan ini.
+Periksa environment Windows tersimpan dan `dart.env` lokal setelah memindahkan SDK. Tutup lalu buka kembali pemilih perangkat untuk memperbarui daftar. Data AVD dipertahankan. Tidak menjalankan tes otomatis, analyze, atau build aplikasi pada perbaikan ini.
 
 ### Konfirmasi Hapus Transaksi
 
@@ -188,4 +189,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | Persiapan rilis pribadi | Peninjauan kode dan diff, kunci signing lokal dibuat | Tidak menjalankan tes, analyze, build, migrasi, atau deploy |
 | Perbaikan build Windows | Build debug, pemasangan, startup Flutter, dan proses/aktivitas Android terkonfirmasi | Emulator Android 16/API 36, tanpa tes otomatis atau build release |
 | CSV dan backup | Peninjauan kode/diff CSV; backup nyata dibuat dan arsip berhasil dibuka | Pemilih simpan/bagikan CSV dan pemulihan database belum diverifikasi lewat runtime; tanpa tes otomatis atau build baru |
-| Startup emulator setelah perpindahan SDK | Error path AVD lama direproduksi; launcher terpisah selesai, Android selesai boot, dan Flutter mengenali perangkat; peluncuran ulang tidak membuat duplikasi | Tanpa tes otomatis, analyze, atau build aplikasi |
+| Startup emulator setelah perpindahan SDK | Error path AVD lama direproduksi; worker desktop menjalankan emulator, boot selesai, daemon VS Code mencatat perangkat, dan pengguna mengonfirmasi perangkat muncul | Tanpa tes otomatis, analyze, atau build aplikasi |

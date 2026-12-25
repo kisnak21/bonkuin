@@ -1,10 +1,33 @@
 param(
     [ValidatePattern('^[A-Za-z0-9_.-]+$')]
     [string]$AvdName = 'Pixel_8_API_36',
-    [switch]$ColdBoot
+    [switch]$ColdBoot,
+    [switch]$DesktopWorker
 )
 
 $ErrorActionPreference = 'Stop'
+
+trap {
+    $failureDirectory = Join-Path $PSScriptRoot '../.backups/emulator-diagnostics'
+    [IO.Directory]::CreateDirectory($failureDirectory) | Out-Null
+    [IO.File]::AppendAllText(
+        (Join-Path $failureDirectory 'launcher-errors.log'),
+        ((Get-Date).ToString('o') + ' ' + ($_ | Out-String) + [Environment]::NewLine)
+    )
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    exit 1
+}
+
+if ($DesktopWorker) {
+    $workerLogDirectory = Join-Path $PSScriptRoot '../.backups/emulator-diagnostics'
+    [IO.Directory]::CreateDirectory($workerLogDirectory) | Out-Null
+    $workerDetails = Get-CimInstance Win32_Process -Filter "ProcessId = $PID"
+    $workerParent = Get-Process -Id $workerDetails.ParentProcessId
+    [IO.File]::AppendAllText(
+        (Join-Path $workerLogDirectory 'desktop-worker.log'),
+        ((Get-Date).ToString('o') + " Worker=$PID Parent=$($workerParent.ProcessName)" + [Environment]::NewLine)
+    )
+}
 
 # An editor that was open during an SDK move still inherits the old paths.
 # Refresh only this launcher process; keep the saved Windows settings intact.
@@ -52,6 +75,37 @@ if ($runningAvd) {
     return
 }
 
+if (-not $DesktopWorker) {
+    # The desktop shell starts the worker outside the editor's process job.
+    # Start-Process alone can still be terminated when that job is closed.
+    $shellApplication = New-Object -ComObject Shell.Application
+    $shellWindows = $shellApplication.Windows()
+    $desktopWindowHandle = 0
+    $desktopWindow = $shellWindows.FindWindowSW(0, 0, 8, [ref]$desktopWindowHandle, 1)
+    if (-not $desktopWindow) {
+        throw 'Desktop Windows tidak ditemukan untuk menjalankan emulator.'
+    }
+    $workerScriptPath = Join-Path $PSScriptRoot 'start-android-emulator.ps1'
+    $workerArguments = '-NoProfile -ExecutionPolicy Bypass -File "' +
+        $workerScriptPath + '" -DesktopWorker -AvdName ' + $AvdName
+    if ($ColdBoot) {
+        $workerArguments += ' -ColdBoot'
+    }
+    $workerLogDirectory = Join-Path $PSScriptRoot '../.backups/emulator-diagnostics'
+    [IO.Directory]::CreateDirectory($workerLogDirectory) | Out-Null
+    $workerLaunchStamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ')
+    $workerLaunchLog = Join-Path $workerLogDirectory "desktop-$workerLaunchStamp.log"
+    # Capture even errors that occur before PowerShell can start the script.
+    $desktopArguments = '/d /s /c ""' + (Join-Path $PSHOME 'powershell.exe') +
+        '" ' + $workerArguments + ' > "' + $workerLaunchLog + '" 2>&1"'
+    $desktopWindow.Document.Application.ShellExecute(
+        (Join-Path $env:WINDIR 'System32/cmd.exe'), $desktopArguments, $PSScriptRoot, 'open', 0
+    )
+    Write-Host "Startup '$AvdName' diminta melalui desktop Windows. Tunggu perangkat selesai boot."
+    Write-Host 'Log startup tersedia di .backups/emulator-diagnostics/ pada root repository.'
+    return
+}
+
 $logDirectory = Join-Path $PSScriptRoot '../.backups/emulator-diagnostics'
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
 $logDirectory = (Resolve-Path -LiteralPath $logDirectory).Path
@@ -63,7 +117,7 @@ if ($ColdBoot) {
     $emulatorArguments += '-no-snapshot-load'
 }
 
-# On Windows, Start-Process returns while the interactive emulator keeps running.
+# This worker belongs to the desktop shell, rather than the editor's process job.
 $emulatorProcess = Start-Process -FilePath $emulatorExecutable `
     -ArgumentList $emulatorArguments -WorkingDirectory $sdkRoot `
     -WindowStyle Normal -RedirectStandardOutput $stdoutPath `

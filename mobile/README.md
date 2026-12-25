@@ -49,12 +49,16 @@ Editor atau terminal yang masih terbuka dapat membawa environment lama walaupun 
 Dari root repository, gunakan launcher yang membaca ulang environment Windows tersimpan:
 
 ```powershell
-.\scripts\start-android-emulator.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-android-emulator.ps1
 ```
 
-Pada workspace root di VS Code, buka `Tasks: Run Task` lalu pilih `Android: Jalankan emulator`. Launcher menjalankan emulator sebagai proses terpisah agar tetap hidup setelah terminal selesai, dan menggunakan AVD `Pixel_8_API_36` secara default. AVD yang sudah berjalan tidak diluncurkan lagi. Gunakan `-AvdName NAMA_AVD` untuk perangkat lain, atau `-ColdBoot` jika ingin memulai tanpa memuat snapshot. Keduanya mempertahankan data perangkat.
+Pada workspace root di VS Code, buka `Tasks: Run Task` lalu pilih `Android: Jalankan emulator`. Launcher menyerahkan startup ke shell desktop Windows agar proses emulator berada di luar sesi editor. `Start-Process` langsung dari terminal saja belum memisahkannya dari job proses editor. Cara peluncuran desktop mengikuti [shell automation Windows](https://devblogs.microsoft.com/oldnewthing/20200122-00/?p=103355). Kebijakan eksekusi pada perintah di atas hanya berlaku untuk proses launcher, tanpa mengubah kebijakan Windows tersimpan.
 
-Log startup tersimpan di `.backups/emulator-diagnostics/` dan diabaikan Git. Pastikan environment Windows tersimpan menunjuk ke folder yang benar; launcher tidak mengganti konfigurasi Windows. Setelah memindahkan SDK, simpan pekerjaan lalu tutup seluruh jendela VS Code dan buka kembali agar launcher bawaan Dart/Flutter juga menerima environment terbaru. Pilih perangkat yang sudah terhubung sebelum menjalankan aplikasi.
+AVD awal adalah `Pixel_8_API_36`. AVD yang sudah berjalan tidak diluncurkan lagi. Gunakan `-AvdName NAMA_AVD` untuk perangkat lain, atau `-ColdBoot` jika ingin memulai tanpa memuat snapshot. Keduanya mempertahankan data perangkat. Log startup, worker desktop, dan error tersimpan di `.backups/emulator-diagnostics/` serta diabaikan Git.
+
+Environment Windows tersimpan harus menunjuk ke folder yang benar. Daemon Dart/Flutter milik VS Code juga dapat membawa environment lama meskipun CLI launcher sudah benar. Pada mesin ini, `dart.env` di `.vscode/settings.json` lokal sudah diselaraskan dengan environment Windows, dan log daemon diaktifkan untuk memeriksa event `device.added`. Settings tersebut diabaikan Git karena berisi path SDK mesin. Sesuaikan lagi bila SDK dipindahkan.
+
+Tutup lalu buka kembali pemilih perangkat setelah emulator selesai boot. Pilih `sdk gphone64 x86 64` atau ID Android yang terdeteksi sebelum menekan F5. Pada `2026-12-25`, daemon VS Code mencatat `device.added` untuk `emulator-5554`, dan pengguna mengonfirmasi perangkat sudah muncul di pemilih perangkat.
 
 ### Alamat API
 
