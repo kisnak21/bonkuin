@@ -1,6 +1,6 @@
 # Status Proyek Bonkuin
 
-Terakhir diperbarui pada `2026-12-23`, mencakup persiapan rilis pribadi dan perbaikan build Windows. Target saat ini adalah penggunaan pribadi. Persiapan sesi, draft pengeluaran manual, dan signing dijelaskan dalam [panduan rilis pribadi](./PERSONAL_RELEASE.md).
+Terakhir diperbarui pada `2026-12-25`, mencakup ekspor/backup dan perbaikan startup emulator Windows. Target saat ini adalah penggunaan pribadi. Persiapan sesi, draft pengeluaran manual, dan signing dijelaskan dalam [panduan rilis pribadi](./PERSONAL_RELEASE.md).
 
 Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebutuhan dan kontrak API, sedangkan [specs](./superpowers/specs/) dan [plans](./superpowers/plans/) menyimpan desain serta rencana tahap awal.
 
@@ -103,6 +103,15 @@ Perubahan ini hanya ditinjau melalui kode dan diff. Tes, analyze, build, migrasi
 
 Pemeriksaan ini hanya mencakup build debug, pemasangan, dan startup aplikasi. Tes otomatis, alur login/simpan melalui backend terbaru, serta build release belum diverifikasi.
 
+### Startup Emulator Setelah Perpindahan SDK, 25 Desember 2026
+
+- [x] Mereproduksi exit code `1`: `Unknown AVD name` karena environment proses masih menunjuk folder AVD lama setelah perpindahan SDK, sementara environment Windows tersimpan sudah benar.
+- [x] Launcher PowerShell membaca ulang environment tersimpan dan menjalankan emulator sebagai proses terpisah dari terminal. AVD yang sedang berjalan tidak diluncurkan ulang.
+- [x] Task VS Code `Android: Jalankan emulator` dan panduan penggunaan tersedia tanpa menyimpan path SDK mesin ke konfigurasi proyek.
+- [x] AVD Android 16/API 36 selesai boot dan dikenali ADB serta Flutter setelah proses launcher berakhir. Pemanggilan launcher berikutnya memakai AVD yang sama tanpa duplikasi.
+
+Simpan pekerjaan lalu tutup seluruh jendela VS Code dan buka kembali setelah memindahkan SDK agar daemon bawaan menerima environment terbaru. Data AVD dipertahankan. Tidak menjalankan tes otomatis, analyze, atau build aplikasi pada perbaikan ini.
+
 ### Konfirmasi Hapus Transaksi
 
 - [x] Geser transaksi membuka dialog berisi catatan/kategori, nominal, dan tanggal sebelum penghapusan dimulai.
@@ -179,3 +188,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | Persiapan rilis pribadi | Peninjauan kode dan diff, kunci signing lokal dibuat | Tidak menjalankan tes, analyze, build, migrasi, atau deploy |
 | Perbaikan build Windows | Build debug, pemasangan, startup Flutter, dan proses/aktivitas Android terkonfirmasi | Emulator Android 16/API 36, tanpa tes otomatis atau build release |
 | CSV dan backup | Peninjauan kode/diff CSV; backup nyata dibuat dan arsip berhasil dibuka | Pemilih simpan/bagikan CSV dan pemulihan database belum diverifikasi lewat runtime; tanpa tes otomatis atau build baru |
+| Startup emulator setelah perpindahan SDK | Error path AVD lama direproduksi; launcher terpisah selesai, Android selesai boot, dan Flutter mengenali perangkat; peluncuran ulang tidak membuat duplikasi | Tanpa tes otomatis, analyze, atau build aplikasi |

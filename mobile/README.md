@@ -42,6 +42,22 @@ flutter run -d emulator-5554 --debug
 
 Pada Windows, task `:share_plus:compileDebugKotlin` sempat gagal dengan `Could not close incremental caches` dan `Storage ... is already registered`. Task berhasil setelah kompilasi incremental Kotlin dimatikan. [gradle.properties](./android/gradle.properties) kini menetapkan `kotlin.incremental=false`. Pengaturan ini dapat menambah waktu kompilasi Kotlin, sementara hot reload Dart tetap tersedia.
 
+### Emulator Windows Setelah Memindahkan SDK
+
+Editor atau terminal yang masih terbuka dapat membawa environment lama walaupun environment Windows sudah diperbarui. Pada `2026-12-25`, emulator gagal dengan `Unknown AVD name` karena SDK/AVD telah berpindah ke `D:\Dev`, sementara `ANDROID_AVD_HOME` dan `ANDROID_USER_HOME` proses masih menunjuk `F:\Dev`.
+
+Dari root repository, gunakan launcher yang membaca ulang environment Windows tersimpan:
+
+```powershell
+.\scripts\start-android-emulator.ps1
+```
+
+Pada workspace root di VS Code, buka `Tasks: Run Task` lalu pilih `Android: Jalankan emulator`. Launcher menjalankan emulator sebagai proses terpisah agar tetap hidup setelah terminal selesai, dan menggunakan AVD `Pixel_8_API_36` secara default. AVD yang sudah berjalan tidak diluncurkan lagi. Gunakan `-AvdName NAMA_AVD` untuk perangkat lain, atau `-ColdBoot` jika ingin memulai tanpa memuat snapshot. Keduanya mempertahankan data perangkat.
+
+Log startup tersimpan di `.backups/emulator-diagnostics/` dan diabaikan Git. Pastikan environment Windows tersimpan menunjuk ke folder yang benar; launcher tidak mengganti konfigurasi Windows. Setelah memindahkan SDK, simpan pekerjaan lalu tutup seluruh jendela VS Code dan buka kembali agar launcher bawaan Dart/Flutter juga menerima environment terbaru. Pilih perangkat yang sudah terhubung sebelum menjalankan aplikasi.
+
+### Alamat API
+
 Alamat API bawaan adalah `https://bonkuin.vercel.app`, diatur oleh [ApiConfig](./lib/data/network/api_config.dart). Memilih API lain dilakukan saat menjalankan atau membuat build:
 
 ```powershell
