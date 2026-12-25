@@ -19,11 +19,20 @@ Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebu
 | Riwayat, berbagi ringkasan, dan kategori split bill | Selesai | `da741d9` | Ditinjau melalui kode dan diff, belum dites atau dibuild, deploy belum dikonfirmasi |
 | Sesi pribadi, logout server, pembatas login, dan pembatasan demo | Selesai di repository | `51d44f5` | Migrasi dan pergantian password dilaporkan selesai oleh pengguna, deploy belum dikonfirmasi |
 | Pemulihan draft dan retry pengeluaran manual | Selesai di repository | `8accd7a` | Ditinjau melalui kode dan diff, tanpa tes atau build |
-| Signing rilis Android dan konfigurasi API HTTPS | Selesai di repository, kunci lokal sudah dibuat | `28f6230`, `51d44f5` | Kunci diabaikan Git, backup kunci dan pembuatan APK belum dilakukan |
+| Signing rilis Android dan konfigurasi API HTTPS | Selesai di repository, kunci lokal sudah dibuat | `28f6230`, `51d44f5` | APK release `1.0.0+2` berhasil dibuild dan signature diverifikasi; backup kunci di luar workspace belum dikonfirmasi |
 
 Alamat API bawaan mobile adalah `https://bonkuin.vercel.app`. Keterangan deploy MVP berasal dari catatan sesi sebelumnya. Kondisi layanan dan versi yang sedang live tidak diperiksa ulang pada pembaruan ini.
 
 ## Sudah Diimplementasikan
+
+### APK Release Pribadi, 25 Desember 2026
+
+- [x] Build release universal `1.0.0+2` berhasil, memakai API produksi dan signing key pribadi.
+- [x] Signature APK diverifikasi dan fingerprint sertifikat cocok dengan keystore release; metadata mengonfirmasi nama Bonkuin, package `com.kresna.bonkuin`, versi, dan mode tanpa debuggable.
+- [x] Output serta salinan bernama siap, dengan checksum dan metadata lokal tersimpan.
+- [ ] Pasang pada perangkat tujuan dan periksa alur runtime.
+
+Build ini diminta eksplisit oleh pengguna setelah implementasi fitur. Tes dan analyze tetap tidak dijalankan. File, ukuran, checksum, provenance sumber, serta panduan pergantian dari APK debug dicatat pada [catatan APK release](./ANDROID_RELEASE_1.0.0.md).
 
 ### Identitas Aplikasi dan Panduan Pertama
 
@@ -32,7 +41,8 @@ Alamat API bawaan mobile adalah `https://bonkuin.vercel.app`. Keterangan deploy 
 - [x] Sumber SVG dan script ekspor ulang, tanpa dependency mobile tambahan.
 - [x] Panduan satu layar berisi Catat, Split Bill, serta riwayat/CSV, dengan tombol lanjut dan lewati.
 - [x] Status panduan per akun/API disimpan lokal, dengan state Navigator tetap hidup di bawah panduan dan kunci PIN tetap berlaku.
-- [ ] Build/pemasangan mobile untuk memeriksa launcher baru dan runtime panduan.
+- [x] Resource ikon/nama serta kode panduan masuk dalam APK release `1.0.0+2` yang berhasil dibuild.
+- [ ] Pemasangan dan pemeriksaan launcher/panduan pada perangkat tujuan.
 
 Asset diekspor dan PNG utama ditinjau secara visual. Dart diformat dan diff ditinjau, tanpa tes, analyze, atau build aplikasi. Rincian ada dalam [panduan identitas dan pemakaian pertama](./BRANDING_AND_FIRST_USE.md).
 
@@ -182,7 +192,8 @@ Status ini berdasarkan laporan pengguna. Database, kredensial, dan pencabutan to
 Bagian ini berisi pekerjaan penerapan, terpisah dari implementasi yang sudah selesai.
 
 - [ ] Konfirmasi detail versi backend yang sudah dilaporkan dideploy terhadap commit tujuan; agent belum melakukan pemeriksaan live ulang.
-- [ ] Buat dan pasang APK release pribadi yang mencakup seluruh perbaikan, setelah backup kunci signing lokal. APK debug sudah berhasil dijalankan pada emulator.
+- [x] Buat APK release pribadi `1.0.0+2` yang mencakup seluruh perbaikan, beserta verifikasi signature dan metadata.
+- [ ] Backup kunci signing ke tempat aman di luar workspace dan pasang APK release pada perangkat tujuan. APK debug sebelumnya sudah berhasil dijalankan pada emulator.
 - [ ] Konfirmasi penggunaan fitur terbaru pada lingkungan tujuan setelah penerapan.
 - [ ] Verifikasi perubahan terakhir cache/draft, fitur perbaikan 4, dan persiapan rilis pribadi ketika pengguna mengizinkan pengujian kembali.
 
@@ -218,3 +229,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | Startup emulator setelah perpindahan SDK | Error path AVD lama direproduksi; worker desktop menjalankan emulator, boot selesai, daemon VS Code mencatat perangkat, dan pengguna mengonfirmasi perangkat muncul | Tanpa tes otomatis, analyze, atau build aplikasi |
 | PIN dan pemulihan akses | Peninjauan kode/diff dan format Dart; dependency cryptography ditambahkan | Tanpa tes, analyze, build, migrasi, reset akses, atau deploy; alur runtime belum diverifikasi |
 | Identitas dan panduan pertama | Ekspor ikon dan peninjauan visual PNG utama, kode/diff, serta format Dart | Tanpa tes, analyze, build/pemasangan aplikasi atau pemeriksaan runtime panduan |
+| APK release pribadi | Build `1.0.0+2`, signature cocok dengan keystore pribadi, metadata dan checksum terkonfirmasi | Atas arahan pengguna; tanpa tes/analyze, pemasangan, atau pemeriksaan runtime |

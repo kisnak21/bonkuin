@@ -38,4 +38,4 @@ Panduan berada di dalam `AccessGate`, sehingga kunci PIN tetap menutupnya ketika
 
 ## Status pemeriksaan
 
-Asset ikon berhasil diekspor dan PNG utama dilihat secara visual. Kode panduan, resource native, serta diff ditinjau; Dart diformat. Tidak menjalankan tes, analyze, build aplikasi, pemasangan APK, atau verifikasi runtime panduan pada perubahan ini. Deploy backend terbaru dilaporkan selesai oleh pengguna; versi live tidak diperiksa ulang oleh agent.
+Asset ikon berhasil diekspor dan PNG utama dilihat secara visual. Kode panduan, resource native, serta diff ditinjau; Dart diformat. Setelah itu, pengguna meminta build release: APK `1.0.0+2` berhasil dibuat dan signature/metadata diverifikasi. Tes, analyze, pemasangan APK, dan runtime panduan belum dijalankan. Detail artifact ada pada [catatan APK release](./ANDROID_RELEASE_1.0.0.md). Deploy backend terbaru dilaporkan selesai oleh pengguna; versi live tidak diperiksa ulang oleh agent.

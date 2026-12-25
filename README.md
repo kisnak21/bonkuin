@@ -11,6 +11,7 @@ Aplikasi mobile pribadi berbahasa Indonesia untuk mencatat pengeluaran dan mengh
 - [Ekspor dan backup](./docs/EXPORT_AND_BACKUP.md) menjelaskan CSV bulanan, backup data server terenkripsi, dan pemulihan ke database kosong.
 - [PIN dan pemulihan akses](./docs/PIN_ACCESS.md) menjelaskan pembuatan PIN, aktivasi data lama, serta pemulihan saat ganti HP.
 - [Identitas dan panduan pertama](./docs/BRANDING_AND_FIRST_USE.md) menjelaskan ikon Bonkuin, nama aplikasi, dan pengenalan fitur satu layar.
+- [APK release 1.0.0](./docs/ANDROID_RELEASE_1.0.0.md) mencatat paket pribadi yang sudah dibuild, signing, checksum, dan status pemasangan.
 - [Desain awal](./docs/superpowers/specs/) dan [rencana implementasi awal](./docs/superpowers/plans/) menjadi arsip tahap MVP.
 
 ## Status per 25 Desember 2026
@@ -28,13 +29,13 @@ Aplikasi mobile pribadi berbahasa Indonesia untuk mencatat pengeluaran dan mengh
 | Draft pengeluaran manual dengan identitas retry | Selesai di repository | `8accd7a` |
 | Signing Android khusus rilis dan HTTPS | Konfigurasi selesai, kunci lokal sudah dibuat | `28f6230`, `51d44f5` |
 
-Backend terbaru dilaporkan sudah dideploy oleh pengguna. Build APK release pribadi dan pemeriksaan runtime perbaikan terbaru masih tertunda. Build debug, pemasangan, dan startup pada emulator Android 16 berhasil diperiksa pada `2026-12-23`. Tes otomatis serta alur fitur terbaru belum diperiksa ulang oleh agent.
+Backend terbaru dilaporkan sudah dideploy oleh pengguna. APK release pribadi `1.0.0+2` berhasil dibuild pada `2026-12-25`; signature dan metadata sudah diperiksa. Pemasangan serta pemeriksaan runtime paket release masih tertunda. Build debug, pemasangan, dan startup pada emulator Android 16 sebelumnya diperiksa pada `2026-12-23`. Tes otomatis serta alur fitur terbaru belum diperiksa ulang oleh agent.
 
 Alur mobile produksi memakai PIN enam angka dan kode pemulihan, menggantikan form email/password. Pengguna melaporkan backend terbaru sudah dideploy pada `2026-12-25`; detail versi live tidak diperiksa ulang oleh agent. Data lama tetap memakai ID akun yang sama. Panduan aktivasi dan migrasinya ada pada [PIN dan pemulihan akses](./docs/PIN_ACCESS.md).
 
-Ikon launcher kini memakai simbol struk Bonkuin dan nama tampilannya `Bonkuin`. Panduan satu layar memperkenalkan Catat, Split Bill, serta riwayat/CSV setelah akses pertama; panduan bisa dilewati. Resource baru dan kode panduan belum diperiksa melalui build atau runtime.
+Ikon launcher memakai simbol struk Bonkuin dan nama tampilannya `Bonkuin`. Panduan satu layar memperkenalkan Catat, Split Bill, serta riwayat/CSV setelah akses pertama; panduan bisa dilewati. Resource dan kode sudah masuk APK release yang berhasil dibuild, sedangkan tampilan/runtime perangkat belum diperiksa.
 
-Konfirmasi hapus transaksi, ekspor CSV bulanan, serta CLI backup/pemulihan sudah ditambahkan. Backup pertama berhasil dibuat dan dibuka kembali. Migrasi database, pergantian password, serta deploy backend dilaporkan selesai oleh pengguna. Backup kunci ke tempat aman, build APK release pribadi, dan verifikasi pemulihan masih perlu dikonfirmasi. Pekerjaan lanjutan mencakup pemilih bulan langsung serta monitoring error. Rinciannya ada di [status proyek](./docs/STATUS.md).
+Konfirmasi hapus transaksi, ekspor CSV bulanan, serta CLI backup/pemulihan sudah ditambahkan. Backup pertama berhasil dibuat dan dibuka kembali. Migrasi database, pergantian password, serta deploy backend dilaporkan selesai oleh pengguna. Backup kunci ke tempat aman, pemasangan APK release pribadi, dan verifikasi pemulihan masih perlu dikonfirmasi. Pekerjaan lanjutan mencakup pemilih bulan langsung serta monitoring error. Rinciannya ada di [status proyek](./docs/STATUS.md).
 
 ## Menjalankan Backend
 

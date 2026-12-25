@@ -1,6 +1,6 @@
 # PIN dan pemulihan akses Bonkuin
 
-Status per `2026-12-25`. Alur produksi mobile memakai PIN enam angka buatan pengguna. Pengguna melaporkan akses sudah aman dan backend terbaru sudah dideploy. Agent belum memeriksa detail versi live atau menjalankan ulang alur runtime. Panduan penerapan di bawah tetap berlaku untuk lingkungan baru. Tidak menjalankan tes, analyze, atau build aplikasi pada perubahan ini.
+Status per `2026-12-25`. Alur produksi mobile memakai PIN enam angka buatan pengguna. Pengguna melaporkan akses sudah aman dan backend terbaru sudah dideploy. APK release `1.0.0+2` sudah berhasil dibuild dan signature/metadata diperiksa atas arahan pengguna; pemasangan serta runtime belum diperiksa ulang oleh agent. Panduan penerapan di bawah tetap berlaku untuk lingkungan baru. Tes otomatis dan analyze tidak dijalankan. Detail artifact ada pada [catatan APK release](./ANDROID_RELEASE_1.0.0.md).
 
 ## Alur sehari-hari
 

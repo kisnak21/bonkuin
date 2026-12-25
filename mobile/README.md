@@ -24,11 +24,11 @@ Status per `2026-12-25`, mencakup alur PIN pribadi.
 - [x] Salin dan bagikan ringkasan per orang melalui menu berbagi perangkat dengan `share_plus`.
 - [x] Konfigurasi signing rilis khusus, kunci lokal yang diabaikan Git, dan API HTTPS pada release.
 
-Implementasi terbaru memerlukan backend yang telah diperbarui dan APK release baru. Pada `2026-12-23`, build debug, pemasangan, dan startup melalui `flutter run` berhasil pada emulator Android 16. Tes otomatis, pemeriksaan alur fitur terbaru, serta build release belum dijalankan. Riwayat verifikasi tercatat dalam [status proyek](../docs/STATUS.md).
+Backend terbaru dilaporkan sudah dideploy oleh pengguna. APK release universal `1.0.0+2` berhasil dibuat pada `2026-12-25`, memakai API produksi dan signing pribadi. Signature serta metadata terverifikasi; pemasangan dan runtime paket release belum dilakukan. Tes otomatis/analyze tidak dijalankan. Detail ada pada [catatan APK release](../docs/ANDROID_RELEASE_1.0.0.md).
 
 Pengguna melaporkan backend PIN sudah dideploy pada `2026-12-25`; agent tidak memeriksa versi live ulang. Untuk lingkungan baru, migrasi `003_personal_access.sql` dan endpoint PIN tetap diperlukan. Perangkat yang masih mempunyai sesi lama dapat membuat PIN langsung; instalasi bersih perlu kode aktivasi sekali. Langkah lengkap ada dalam [panduan PIN](../docs/PIN_ACCESS.md).
 
-Panduan awal muncul sekali setelah PIN/kode pemulihan selesai. Pilih `Buka Beranda` atau `Lewati panduan` untuk melanjutkan. Ikon dan nama launcher mengikuti paket aplikasi, sehingga perlu menghentikan run lama lalu menjalankan `flutter run` kembali. Sumber ikon dan cara ekspor ulang ada pada [panduan identitas aplikasi](../docs/BRANDING_AND_FIRST_USE.md). Build/pemasangan dan runtime panduan baru belum dijalankan oleh agent.
+Panduan awal muncul sekali setelah PIN/kode pemulihan selesai. Pilih `Buka Beranda` atau `Lewati panduan` untuk melanjutkan. Ikon dan nama launcher mengikuti paket aplikasi, sehingga perlu menghentikan run lama lalu menjalankan `flutter run` kembali. Sumber ikon dan cara ekspor ulang ada pada [panduan identitas aplikasi](../docs/BRANDING_AND_FIRST_USE.md). Ikon dan panduan sudah masuk APK release yang berhasil dibuild; pemasangan serta runtime panduan belum diperiksa oleh agent.
 
 ## Menjalankan Aplikasi
 

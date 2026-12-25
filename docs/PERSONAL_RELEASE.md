@@ -1,6 +1,6 @@
 # Persiapan Rilis Pribadi Bonkuin
 
-Diperbarui pada `2026-12-23`. Target saat ini adalah APK untuk penggunaan pribadi. Implementasi sesi, pemulihan pengeluaran manual, dan signing sudah tersedia. Tes, analyze, build, migrasi, dan deploy tidak dijalankan dalam perubahan ini sesuai arahan pengguna.
+Diperbarui pada `2026-12-25`. Target saat ini adalah APK untuk penggunaan pribadi. APK release `1.0.0+2` berhasil dibuat atas arahan pengguna, dengan API produksi dan signing key pribadi. Signature serta metadata paket sudah diperiksa; pemasangan/runtime belum dilakukan. Tes otomatis dan analyze tidak dijalankan. Detail artifact ada pada [catatan APK 1.0.0](./ANDROID_RELEASE_1.0.0.md).
 
 Pembaruan `2026-12-25`: alur produksi beralih ke PIN dan kode pemulihan. Terapkan [003_personal_access.sql](../backend/sql/003_personal_access.sql), deploy backend PIN, lalu gunakan mobile baru. Ikuti [panduan PIN](./PIN_ACCESS.md) untuk aktivasi melalui sesi lama atau kode dan pemulihan perangkat. Bagian login/password di bawah mencatat alur lama serta bootstrap operasional.
 
@@ -48,14 +48,14 @@ Simpan salinan aman kedua file di luar workspace sebelum mengandalkan build rili
 
 Pada workspace baru, pulihkan file signing tersebut. [key.properties.example](../mobile/android/key.properties.example) menunjukkan formatnya. Path `storeFile` relatif terhadap `mobile/android/app`, atau dapat berupa path absolut. Debug tetap memakai konfigurasi debug. Build release tidak memakai kunci debug sebagai fallback.
 
-Versi berikutnya disiapkan sebagai `1.0.0+2`. Ketika pengguna siap membuat APK:
+APK versi `1.0.0+2` sudah dibuat. Perintah umum untuk membuat paket release berikutnya:
 
 ```powershell
 Set-Location mobile
 flutter build apk --release --dart-define=BONKUIN_API_URL=https://bonkuin.vercel.app
 ```
 
-Perintah build di atas belum dijalankan. Jika APK debug dengan application ID yang sama sudah terpasang, Android tidak dapat memperbaruinya memakai kunci signing baru. Pastikan transaksi dan draft yang dibutuhkan sudah tersimpan ke server sebelum mengganti instalasi; uninstall menghapus data lokal aplikasi.
+Build pada `2026-12-25` memakai tambahan `--no-pub` agar dependency yang sudah tersedia dipakai tanpa mengubah lockfile. Output berada di `mobile/build/app/outputs/flutter-apk/app-release.apk`, dengan salinan `.backups/releases/Bonkuin-1.0.0+2.apk`. Jika APK debug dengan application ID yang sama sudah terpasang, Android tidak dapat memperbaruinya memakai kunci signing baru. Pastikan transaksi/draft penting sudah tersimpan ke server dan kode pemulihan terbaru dari aplikasi sudah disimpan sebelum mengganti instalasi; uninstall menghapus data lokal aplikasi.
 
 ## Pekerjaan Lanjutan
 
