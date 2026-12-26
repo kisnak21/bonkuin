@@ -71,6 +71,8 @@ Sesudah pemulihan, arahkan backend ke database yang dipulihkan dan hubungkan apl
 
 Backup bersifat manual. Buat arsip sebelum migrasi/perubahan besar dan salin berkala ke media lain. Tidak ada penghapusan otomatis arsip lama atau penjadwalan baru.
 
-Backup pertama format 1 berhasil dibuat pada `2026-12-23` dan dibuka kembali melalui `db:backup-info`: `1` akun, `5` pengeluaran, `1` split bill, `2` item, dan `0` request idempotensi. Nilai kredensial dan isi catatan tidak ditampilkan. Format 2 dan pemulihan ke database target belum dijalankan; perubahan tersebut ditinjau melalui kode. Tes otomatis, analyze, dan build tidak dijalankan.
+Backup pertama format 1 berhasil dibuat pada `2026-12-23` dan dibuka kembali melalui `db:backup-info`: `1` akun, `5` pengeluaran, `1` split bill, `2` item, dan `0` request idempotensi. Nilai kredensial dan isi catatan tidak ditampilkan.
+
+Pada `2026-12-26`, backup format 2 berhasil dibuat sebelum reset akses yang disetujui pengguna. Arsip berhasil dibuka memakai kunci lokal; isinya mencakup jumlah data yang sama seperti di atas serta `1` record `personal_access`. Setelah reset, seluruh isi tabel akun/transaksi dibandingkan dengan arsip dan tetap sama. Pemulihan ke database target belum dijalankan. Tes otomatis, analyze, dan build baru tidak dijalankan.
 
 Format ini adalah backup data aplikasi pada skema Bonkuin saat ini. Pengaturan layanan Neon, role/izin PostgreSQL, objek database lain, environment deployment, kunci signing APK, dan data lokal perangkat tidak termasuk dalam arsip ini.

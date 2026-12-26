@@ -61,9 +61,6 @@ class AccessController extends ChangeNotifier {
       }
     } on ApiException catch (failure) {
       if (epoch == _epoch) {
-        if (mode == AccessMode.setup || mode == AccessMode.recovery) {
-          mode = AccessMode.locked;
-        }
         error = failure.statusCode == 404
             ? 'Backend PIN belum tersedia. Perbarui backend sebelum menghubungkan aplikasi.'
             : failure.message;
@@ -171,7 +168,10 @@ class AccessController extends ChangeNotifier {
       ),
       previous: previous,
     );
-    if (epoch == _epoch) retryAt = null;
+    if (epoch == _epoch) {
+      retryAt = null;
+      mode = AccessMode.locked;
+    }
     await _provision(opened, pin);
     _admit(opened, epoch);
   }
@@ -207,6 +207,16 @@ class AccessController extends ChangeNotifier {
       if (!hadPriorAttempt &&
           const [400, 401, 403, 409].contains(failure.statusCode)) {
         await _vault.rollback(opened);
+        final restored = await _vault.read();
+        retryAt = restored?.retryAt;
+        mode = restored == null ? AccessMode.setup : AccessMode.locked;
+      }
+      if (failure.code == 'ACCESS_INVALID') {
+        throw ApiException(
+          statusCode: failure.statusCode,
+          code: failure.code,
+          message: 'Kode aktivasi/pemulihan ini tidak berlaku. Gunakan kode pemulihan terbaru yang ditampilkan setelah setup atau pemulihan terakhir.',
+        );
       }
       rethrow;
     } finally {
@@ -262,6 +272,13 @@ class AccessController extends ChangeNotifier {
         );
         await _storeSession(opened, response);
       } on ApiException catch (failure) {
+        if (failure.code == 'ACCESS_INVALID') {
+          throw ApiException(
+            statusCode: failure.statusCode,
+            code: failure.code,
+            message: 'Akses HP ini tidak lagi cocok dengan server. Pilih Lupa PIN / Ganti HP dan gunakan kode pemulihan terbaru.',
+          );
+        }
         // HTTP rejection, malformed responses and storage errors never become
         // an offline admission. Only a transport failure can use a prior session.
         if (failure.statusCode != null ||

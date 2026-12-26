@@ -219,11 +219,14 @@ class PinVaultStorage {
     opened.data = data;
   }
 
-  Future<bool> rollback(OpenPinVault opened) async {
+  Future<void> rollback(OpenPinVault opened) async {
     final previous = opened.record.fields['previous'] as String?;
-    if (previous == null) return false;
+    if (previous == null) {
+      // A rejected first setup must not leave a PIN that looks activated.
+      await _storage.delete(key: _key);
+      return;
+    }
     // Recovery may replace an unreadable record; retain its original bytes too.
     await _storage.write(key: _key, value: previous);
-    return true;
   }
 }

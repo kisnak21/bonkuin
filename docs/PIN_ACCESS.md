@@ -1,6 +1,18 @@
 # PIN dan pemulihan akses Bonkuin
 
-Status per `2026-12-25`. Alur produksi mobile memakai PIN enam angka buatan pengguna. Pengguna melaporkan akses sudah aman dan backend terbaru sudah dideploy. APK release `1.0.0+2` sudah berhasil dibuild dan signature/metadata diperiksa atas arahan pengguna; pemasangan serta runtime belum diperiksa ulang oleh agent. Panduan penerapan di bawah tetap berlaku untuk lingkungan baru. Tes otomatis dan analyze tidak dijalankan. Detail artifact ada pada [catatan APK release](./ANDROID_RELEASE_1.0.0.md).
+Status per `2026-12-26`. Alur produksi mobile memakai PIN enam angka buatan pengguna. APK release `1.0.0+2` sudah berhasil dibuild dan signature/metadata diperiksa atas arahan pengguna. Pengguna kemudian melaporkan kegagalan akses pada APK yang dipasang di HP; perbaikan penanganan aktivasi tersedia di kode sumber, belum dibuild ke APK baru atau diperiksa runtime. Tes otomatis dan analyze tidak dijalankan. Detail artifact ada pada [catatan APK release](./ANDROID_RELEASE_1.0.0.md).
+
+## Temuan akses di HP, 26 Desember 2026
+
+Pengguna melaporkan pesan `Akses tidak valid. Gunakan kode pemulihan bila perlu.` saat membuka PIN dan ketika mencoba kode dari file aktivasi lama di `.backups`. Pemeriksaan baca-saja memastikan hash kode file tersebut sudah berbeda dari kode aktif di database yang dikonfigurasi lokal. Setup yang berhasil memang memutar kode, sehingga kode aktivasi lama tidak dapat dipakai kembali untuk memasang APK di HP lain. Gunakan kode terbaru yang ditampilkan aplikasi setelah setup atau pemulihan terakhir.
+
+Health check API produksi merespons `200`; route setup dan unlock tersedia. Pemeriksaan ini tidak membuktikan akses pengguna berhasil atau memastikan seluruh konfigurasi database deploy sama dengan konfigurasi lokal.
+
+Peninjauan kode menemukan bahwa penolakan pasti pada aktivasi pertama meninggalkan vault percobaan ketika belum ada vault sebelumnya. Layar kemudian meminta PIN walaupun aktivasi belum berhasil. Perbaikannya menghapus hanya vault percobaan pertama yang pasti ditolak, mengembalikan form setup, serta memulihkan vault lama bila yang gagal adalah pemulihan. Respons yang hilang atau percobaan sebelumnya yang hasilnya belum pasti tetap mempertahankan vault untuk retry. Pesan aktivasi yang ditolak dibedakan dari ketidakcocokan akses server setelah PIN lokal berhasil dibuka.
+
+Atas persetujuan eksplisit pengguna, backup terenkripsi format 2 dibuat sebelum reset operasional `db:prepare-pin --reset` pada `2026-12-26`. Kode aktivasi baru ditulis ke file privat `.backups/*.bonkuin-recovery`, hash-nya dicocokkan dengan database, PIN server dikosongkan, dan jumlah sesi tersisa dikonfirmasi `0`. Perbandingan isi seluruh tabel akun/transaksi dengan arsip sebelum reset menyatakan data tetap sama: `1` akun, `5` pengeluaran, `1` split bill, `2` item, serta `0` request idempotensi. Nilai PIN, kode, dan hash tidak dicetak.
+
+Gunakan kode baru lewat `Lupa PIN / Ganti HP` pada APK yang sudah terpasang, lalu buat PIN dan simpan kode pemulihan terbaru yang ditampilkan aplikasi. Aktivasi/pemulihan pada HP belum berhasil dikonfirmasi. Perbaikan penanganan aktivasi di sumber belum masuk APK `1.0.0+2` yang sudah dibagikan; build baru belum dijalankan.
 
 ## Alur sehari-hari
 

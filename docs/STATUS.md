@@ -1,6 +1,6 @@
 # Status Proyek Bonkuin
 
-Terakhir diperbarui pada `2026-12-25`, mencakup ikon/nama Bonkuin, panduan pertama, PIN/kode pemulihan, ekspor/backup, dan perbaikan startup emulator Windows. Target saat ini adalah penggunaan pribadi. Alur akses terbaru dijelaskan dalam [panduan PIN](./PIN_ACCESS.md), sedangkan signing dan penerapan ada pada [panduan rilis pribadi](./PERSONAL_RELEASE.md).
+Terakhir diperbarui pada `2026-12-26`, mencakup diagnosis kegagalan akses APK di HP, ikon/nama Bonkuin, panduan pertama, PIN/kode pemulihan, ekspor/backup, dan perbaikan startup emulator Windows. Target saat ini adalah penggunaan pribadi. Alur akses terbaru dijelaskan dalam [panduan PIN](./PIN_ACCESS.md), sedangkan signing dan penerapan ada pada [panduan rilis pribadi](./PERSONAL_RELEASE.md).
 
 Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebutuhan dan kontrak API, sedangkan [specs](./superpowers/specs/) dan [plans](./superpowers/plans/) menyimpan desain serta rencana tahap awal.
 
@@ -30,7 +30,9 @@ Alamat API bawaan mobile adalah `https://bonkuin.vercel.app`. Keterangan deploy 
 - [x] Build release universal `1.0.0+2` berhasil, memakai API produksi dan signing key pribadi.
 - [x] Signature APK diverifikasi dan fingerprint sertifikat cocok dengan keystore release; metadata mengonfirmasi nama Bonkuin, package `com.kresna.bonkuin`, versi, dan mode tanpa debuggable.
 - [x] Output serta salinan bernama siap, dengan checksum dan metadata lokal tersimpan.
-- [ ] Pasang pada perangkat tujuan dan periksa alur runtime.
+- [x] Pengguna melaporkan APK sudah dipasang di HP pada `2026-12-26`.
+- [ ] Akses pada HP berhasil dipulihkan; pengguna melaporkan kegagalan PIN dan pemulihan memakai file aktivasi lama.
+- [ ] Build APK baru yang menyertakan perbaikan penanganan aktivasi di bawah.
 
 Build ini diminta eksplisit oleh pengguna setelah implementasi fitur. Tes dan analyze tetap tidak dijalankan. File, ukuran, checksum, provenance sumber, serta panduan pergantian dari APK debug dicatat pada [catatan APK release](./ANDROID_RELEASE_1.0.0.md).
 
@@ -56,9 +58,14 @@ Asset diekspor dan PNG utama ditinjau secara visual. Dart diformat dan diff diti
 - [x] Endpoint PIN serta login password lama memakai lock akun yang sama. Respons `401` lama tidak menghapus sesi baru.
 - [x] Kode pemulihan ditampilkan dan dikonfirmasi sebelum masuk Beranda; backup format 2 menyertakan metadata akses dan pembaca tetap menerima format 1.
 - [x] Deploy backend terbaru termasuk alur PIN dilaporkan selesai oleh pengguna pada `2026-12-25`.
+- [x] Perbaikan kode `2026-12-26`: penolakan pasti pada setup pertama membersihkan vault percobaan dan kembali ke form setup; kegagalan pemulihan mempertahankan vault sebelumnya. Hasil request yang belum pasti tetap dapat dilanjutkan.
+- [x] Pesan kegagalan aktivasi dibedakan dari ketidakcocokan akses server saat membuka PIN lokal.
+- [x] Diagnosis baca-saja memastikan file aktivasi lama sudah tidak cocok dengan hash pemulihan aktif di database yang dikonfigurasi di workspace; health API produksi merespons `200` dan endpoint PIN tersedia.
+- [x] Reset operasional diizinkan pengguna dan dijalankan setelah backup format 2 pada `2026-12-26`: kode aktivasi baru cocok, PIN server dikosongkan, semua sesi dicabut, dan isi seluruh tabel akun/transaksi tetap sama dibandingkan backup.
+- [ ] Aktivasi/pemulihan APK di HP berhasil dengan kode baru melalui `Lupa PIN / Ganti HP`.
 - [ ] Verifikasi runtime setup/unlock/background/recovery serta pemulihan backup ketika pengguna mengizinkan pengujian kembali.
 
-Implementasi ditinjau melalui kode dan diff. Tes, analyze, build, migrasi, reset akses, serta deploy tidak dijalankan. CLI aktivasi tidak dijalankan pada database live. Panduan lengkap: [PIN dan pemulihan akses](./PIN_ACCESS.md).
+Perbaikan aktivasi ditinjau melalui kode/diff dan format Dart, tanpa tes, analyze, build baru, migrasi, atau deploy. Backup serta reset akses dijalankan atas izin pengguna dan hasilnya diperiksa melalui pembacaan database serta arsip terenkripsi; transaksi dipertahankan. APK yang sudah dibagikan belum memuat perbaikan ini. Panduan lengkap: [PIN dan pemulihan akses](./PIN_ACCESS.md).
 
 ### Fondasi dan Fitur MVP
 
@@ -230,3 +237,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | PIN dan pemulihan akses | Peninjauan kode/diff dan format Dart; dependency cryptography ditambahkan | Tanpa tes, analyze, build, migrasi, reset akses, atau deploy; alur runtime belum diverifikasi |
 | Identitas dan panduan pertama | Ekspor ikon dan peninjauan visual PNG utama, kode/diff, serta format Dart | Tanpa tes, analyze, build/pemasangan aplikasi atau pemeriksaan runtime panduan |
 | APK release pribadi | Build `1.0.0+2`, signature cocok dengan keystore pribadi, metadata dan checksum terkonfirmasi | Atas arahan pengguna; tanpa tes/analyze, pemasangan, atau pemeriksaan runtime |
+| Diagnosis akses HP, 26 Desember 2026 | Backup format 2 berhasil dibuat/dibuka; reset akses diizinkan pengguna, kode baru cocok dan seluruh sesi dicabut; data akun/transaksi sama dengan backup | Perbaikan aktivasi ditinjau melalui kode/diff serta format Dart; tanpa tes, analyze, build baru, deploy, atau konfirmasi akses HP berhasil |
