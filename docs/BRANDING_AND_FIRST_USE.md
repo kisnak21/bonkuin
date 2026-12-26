@@ -1,6 +1,6 @@
 # Identitas aplikasi dan panduan pertama
 
-Diperbarui pada `2026-12-25`. Pengguna memilih panduan satu layar yang bisa dilewati. Perubahan ini hanya mencakup identitas aplikasi dan pengenalan fitur mobile; tidak menambah endpoint atau migrasi database.
+Diperbarui pada `2026-12-26`. Pengguna memilih panduan satu layar yang bisa dilewati. Identitas aplikasi tetap sama; sumber terbaru membuka panduan setelah [koneksi perangkat otomatis](./DEVICE_ACCESS.md), menggantikan gate PIN pada alur produksi. Artifact `1.0.0+2` masih memakai alur sebelumnya.
 
 ## Ikon dan nama
 
@@ -26,15 +26,15 @@ Ikon dan label native masuk ke paket aplikasi. Untuk melihatnya pada emulator/pe
 
 ## Panduan satu layar
 
-Setelah akses PIN berhasil dan kode pemulihan dikonfirmasi, panduan memperkenalkan:
+Setelah koneksi perangkat berhasil dan kode pemulihan dikonfirmasi, panduan memperkenalkan:
 
 1. `+ Catat` untuk nominal, kategori, dan tanggal pengeluaran.
 2. `Split Bill` untuk membagi tagihan dan mencatat porsi pribadi.
 3. Navigasi bulan, riwayat split bill, dan ekspor CSV di Beranda.
 
-`Buka Beranda` dan `Lewati panduan` sama-sama menandai panduan selesai. Status disimpan lokal per akun dan URL API melalui `UserDataStorage`; membuka PIN kembali tidak menampilkannya ulang. Instalasi baru tanpa data lokal akan menampilkan panduan lagi. Jika penyimpanan marker gagal, pengguna tetap dapat melanjutkan pada sesi tersebut, tetapi panduan mungkin kembali pada pembukaan berikutnya.
+`Buka Beranda` dan `Lewati panduan` sama-sama menandai panduan selesai. Status disimpan lokal per akun dan URL API melalui `UserDataStorage`; membuka aplikasi kembali tidak menampilkannya ulang. Instalasi baru tanpa data lokal akan menampilkan panduan lagi. Jika penyimpanan marker gagal, pengguna tetap dapat melanjutkan pada sesi tersebut, tetapi panduan mungkin kembali pada pembukaan berikutnya.
 
-Panduan berada di dalam `AccessGate`, sehingga kunci PIN tetap menutupnya ketika aplikasi ditinggalkan. Navigator dan state Beranda dipertahankan di bawah panduan. Konten dapat digulir pada layar kecil, sedangkan tombol lanjut/lewati tetap berada di bawah.
+Panduan berada setelah `DeviceAccessGate` dan tidak mengunci aplikasi ketika ditinggalkan. Navigator dan state Beranda dipertahankan di bawah panduan. Konten dapat digulir pada layar kecil, sedangkan tombol lanjut/lewati tetap berada di bawah. Beranda menampilkan `Welcome!` beserta pengingat mencatat pengeluaran, tanpa layar sambutan harian tambahan.
 
 ## Status pemeriksaan
 

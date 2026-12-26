@@ -5,7 +5,7 @@ import 'package:bonkuin/features/onboarding/first_use_guide.dart';
 import 'package:bonkuin/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Nested inside the PIN gate, so onboarding never bypasses the application lock.
+/// Shown once per account/API after the device connection has been admitted.
 class FirstUseGate extends StatefulWidget {
   const FirstUseGate({
     super.key,

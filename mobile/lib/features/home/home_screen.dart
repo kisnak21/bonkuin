@@ -32,12 +32,14 @@ class HomeScreen extends StatelessWidget {
     this.onTapAdd,
     this.onTapSplitBill,
     this.onLock,
+    this.showLogoutAction = true,
   });
 
   final ExpenseRepository expenseRepository;
   final VoidCallback? onTapAdd;
   final VoidCallback? onTapSplitBill;
   final VoidCallback? onLock;
+  final bool showLogoutAction;
 
   Future<void> _openAddExpense(
     BuildContext context, {
@@ -150,8 +152,27 @@ class HomeScreen extends StatelessWidget {
                           RupiahFormatter.shiftMonth(state.selectedMonth, 1),
                         ),
                       ),
-                      onLogout: () => _confirmLogout(context),
+                      onLogout: showLogoutAction
+                          ? () => _confirmLogout(context)
+                          : null,
                       lockAction: onLock != null,
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    Text(
+                      'Welcome!',
+                      style: AppTypography.ui(
+                        size: 22,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Jangan lupa catat pengeluaran hari ini, biar tahu uangmu habis ke mana.',
+                      style: AppTypography.ui(
+                        size: 14,
+                        color: AppColors.inkMuted,
+                        height: 1.5,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     MonthlySummaryHeader(monthTotal: state.monthTotal),

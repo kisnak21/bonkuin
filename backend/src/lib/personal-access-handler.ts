@@ -17,7 +17,7 @@ const setupSchema = z.object({
 const unlockSchema = z.object({ access_id: accessIdSchema, pin: pinSchema }).strict();
 const invalidAccess = () => new PersonalAccessError("ACCESS_INVALID", "Akses tidak valid. Gunakan kode pemulihan bila perlu.", 401);
 
-async function lockAccount(tx: BonkuinTransactionClient, userId: number) {
+export async function lockAccount(tx: BonkuinTransactionClient, userId: number) {
   await tx.execute(sql`select id from ${users} where ${users.id} = ${userId} for update`);
 }
 
@@ -33,7 +33,7 @@ async function issueSession(tx: BonkuinTransactionClient, userId: number) {
   return { token, expires_at: expiresAt.toISOString(), user };
 }
 
-async function findLegacyUser(tx: BonkuinTransactionClient, token: string | null) {
+export async function findLegacyUser(tx: BonkuinTransactionClient, token: string | null) {
   if (!token) return null;
   const now = new Date();
   const [row] = await tx.select({ userId: apiTokens.userId }).from(apiTokens).where(and(
@@ -44,14 +44,14 @@ async function findLegacyUser(tx: BonkuinTransactionClient, token: string | null
   return row?.userId ?? null;
 }
 
-function accessFailure(error: unknown) {
+export function accessFailure(error: unknown) {
   if (error instanceof PersonalAccessError) return jsonError(error.code, error.message, error.status);
   // SQL exceptions may include PINs or recovery material in parameters.
   console.error("Personal access operation failed; private details omitted.");
   return jsonError("ACCESS_UNAVAILABLE", "Akses belum dapat diproses. Periksa koneksi dan penerapan backend PIN.", 503);
 }
 
-async function rateLimit(request: Request, identity: string, setup: boolean) {
+export async function rateLimit(request: Request, identity: string, setup: boolean) {
   const retry = await checkAuthRateLimit(request, identity, setup
     ? { account: 10, ip: 30, scope: "access-setup" }
     : { account: 30, ip: 120, scope: "access-unlock" });

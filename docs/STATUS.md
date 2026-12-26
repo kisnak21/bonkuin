@@ -1,6 +1,6 @@
 # Status Proyek Bonkuin
 
-Terakhir diperbarui pada `2026-12-26`, mencakup diagnosis kegagalan akses APK di HP, ikon/nama Bonkuin, panduan pertama, PIN/kode pemulihan, ekspor/backup, dan perbaikan startup emulator Windows. Target saat ini adalah penggunaan pribadi. Alur akses terbaru dijelaskan dalam [panduan PIN](./PIN_ACCESS.md), sedangkan signing dan penerapan ada pada [panduan rilis pribadi](./PERSONAL_RELEASE.md).
+Terakhir diperbarui pada `2026-12-26`, mencakup alur hubungkan HP sekali dan langsung masuk tanpa login/PIN harian, diagnosis APK sebelumnya, ekspor/backup, serta startup emulator Windows. Target saat ini adalah penggunaan pribadi. Alur akses terbaru dijelaskan dalam [panduan perangkat](./DEVICE_ACCESS.md), sedangkan signing dan penerapan ada pada [panduan rilis pribadi](./PERSONAL_RELEASE.md).
 
 Dokumen ini menjadi acuan status implementasi. [PRD](../prd.md) menjelaskan kebutuhan dan kontrak API, sedangkan [specs](./superpowers/specs/) dan [plans](./superpowers/plans/) menyimpan desain serta rencana tahap awal.
 
@@ -25,6 +25,21 @@ Alamat API bawaan mobile adalah `https://bonkuin.vercel.app`. Keterangan deploy 
 
 ## Sudah Diimplementasikan
 
+### Koneksi Perangkat Otomatis, 26 Desember 2026
+
+- [x] Pengguna memilih data tetap di server, menghubungkan HP sekali, lalu masuk otomatis.
+- [x] Produksi memakai kode aktivasi/pemulihan sekali, tanpa membuat PIN/password, tanpa lock latar belakang, serta tanpa tombol Kunci/Keluar di Beranda.
+- [x] Koneksi tersimpan atomik per API melalui FlutterSecureStorage; Beranda dibuka dari profil lokal tanpa menunggu autentikasi server.
+- [x] Endpoint setup dan refresh menggunakan tabel lama, token 365 hari, serta pembaruan token yang sama pada 30 hari terakhir melalui startup/foreground/request API yang berhasil.
+- [x] Setup mendukung retry setelah respons hilang, rollback penolakan pasti, pencabutan sesi lama, dan perlindungan dari request/refresh yang terlambat. Login password lama tetap ditolak setelah record akses pribadi disiapkan.
+- [x] Sambutan `Welcome!` dan pengingat mencatat pengeluaran berada langsung di Beranda.
+- [x] ID akun/API, cache/draft, repository transaksi, format backup, dan vault PIN lama dipertahankan; tidak ada dependency atau migrasi database baru.
+- [ ] Deploy backend dengan `/api/access/device/setup` dan `/api/access/device/refresh`.
+- [ ] Build serta pasang APK pengganti dengan signing yang sama; APK `1.0.0+2` tetap memakai PIN.
+- [ ] Periksa runtime hubungkan HP, pembukaan ulang, foreground, refresh, dan revokasi ketika diizinkan pengguna.
+
+Kode/diff ditinjau termasuk peninjauan independen, dan Dart diformat. Tes, analyze, typecheck/lint, build, deploy, serta reset akses tambahan tidak dijalankan. Detail ada pada [panduan akses perangkat](./DEVICE_ACCESS.md).
+
 ### APK Release Pribadi, 25 Desember 2026
 
 - [x] Build release universal `1.0.0+2` berhasil, memakai API produksi dan signing key pribadi.
@@ -42,13 +57,13 @@ Build ini diminta eksplisit oleh pengguna setelah implementasi fitur. Tes dan an
 - [x] Android adaptive icon dan lapisan monochrome; semua nama tampilan memakai `Bonkuin`.
 - [x] Sumber SVG dan script ekspor ulang, tanpa dependency mobile tambahan.
 - [x] Panduan satu layar berisi Catat, Split Bill, serta riwayat/CSV, dengan tombol lanjut dan lewati.
-- [x] Status panduan per akun/API disimpan lokal, dengan state Navigator tetap hidup di bawah panduan dan kunci PIN tetap berlaku.
+- [x] Status panduan per akun/API disimpan lokal, dengan state Navigator tetap hidup di bawah panduan. Sumber terbaru menempatkannya setelah koneksi perangkat, sedangkan APK lama masih memakai gate PIN.
 - [x] Resource ikon/nama serta kode panduan masuk dalam APK release `1.0.0+2` yang berhasil dibuild.
 - [ ] Pemasangan dan pemeriksaan launcher/panduan pada perangkat tujuan.
 
 Asset diekspor dan PNG utama ditinjau secara visual. Dart diformat dan diff ditinjau, tanpa tes, analyze, atau build aplikasi. Rincian ada dalam [panduan identitas dan pemakaian pertama](./BRANDING_AND_FIRST_USE.md).
 
-### PIN dan Kode Pemulihan
+### Arsip PIN dan Kode Pemulihan, APK 1.0.0+2
 
 - [x] Alur produksi tanpa form email/password: buat PIN enam angka, konfirmasi, lalu PIN pada pembukaan berikutnya.
 - [x] Vault per API, sesi dalam memori, dan counter/jeda PIN salah persisten.
@@ -238,3 +253,4 @@ Angka berikut berasal dari catatan sesi sebelumnya. Hasilnya berlaku pada tahap 
 | Identitas dan panduan pertama | Ekspor ikon dan peninjauan visual PNG utama, kode/diff, serta format Dart | Tanpa tes, analyze, build/pemasangan aplikasi atau pemeriksaan runtime panduan |
 | APK release pribadi | Build `1.0.0+2`, signature cocok dengan keystore pribadi, metadata dan checksum terkonfirmasi | Atas arahan pengguna; tanpa tes/analyze, pemasangan, atau pemeriksaan runtime |
 | Diagnosis akses HP, 26 Desember 2026 | Backup format 2 berhasil dibuat/dibuka; reset akses diizinkan pengguna, kode baru cocok dan seluruh sesi dicabut; data akun/transaksi sama dengan backup | Perbaikan aktivasi ditinjau melalui kode/diff serta format Dart; tanpa tes, analyze, build baru, deploy, atau konfirmasi akses HP berhasil |
+| Koneksi perangkat otomatis | Kode/diff termasuk peninjauan independen, format Dart, dan pemeriksaan whitespace | Tanpa tes/analyze/typecheck/lint/build/deploy/reset tambahan; alur HP dan kecepatan aktual belum diperiksa |

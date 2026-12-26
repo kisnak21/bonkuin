@@ -15,6 +15,7 @@ class BonkuinApiClient {
     this._timeout = ApiConfig.requestTimeout,
     http.Client? httpClient,
     this.onUnauthorized,
+    this.onAuthenticatedSuccess,
   }) : _baseUri = Uri.parse(_normalizeBaseUrl(baseUrl)),
        _httpClient = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null;
@@ -25,6 +26,7 @@ class BonkuinApiClient {
   final http.Client _httpClient;
   final bool _ownsHttpClient;
   final void Function()? onUnauthorized;
+  final void Function()? onAuthenticatedSuccess;
 
   static String _normalizeBaseUrl(String raw) {
     final trimmed = raw.trim();
@@ -169,6 +171,7 @@ class BonkuinApiClient {
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (authenticated) onAuthenticatedSuccess?.call();
       return response;
     }
 

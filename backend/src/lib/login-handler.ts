@@ -63,8 +63,14 @@ function createDrizzleLoginStore(): LoginStore {
       await withTransactionDb(async (tx) => {
         await tx.execute(sql`select id from ${users} where ${users.id} = ${input.userId} for update`);
         const [access] = await tx.select().from(personalAccess).where(eq(personalAccess.userId, input.userId)).limit(1);
-        if (access?.pinHash) {
-          throw new PersonalAccessError("PIN_LOGIN_REQUIRED", "Gunakan PIN atau kode pemulihan untuk membuka aplikasi.", 403);
+        if (access) {
+          throw new PersonalAccessError(
+            access.pinHash ? "PIN_LOGIN_REQUIRED" : "DEVICE_ACCESS_REQUIRED",
+            access.pinHash
+              ? "Gunakan PIN atau kode pemulihan untuk membuka aplikasi."
+              : "Hubungkan HP menggunakan kode aktivasi/pemulihan terbaru.",
+            403,
+          );
         }
         await tx.insert(apiTokens).values(input);
       }, { sensitiveErrors: true });

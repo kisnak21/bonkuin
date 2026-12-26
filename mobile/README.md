@@ -4,14 +4,15 @@ Aplikasi Flutter untuk mencatat pengeluaran harian, melihat laporan bulanan, dan
 
 ## Status Implementasi
 
-Status per `2026-12-25`, mencakup alur PIN pribadi.
+Status sumber per `2026-12-26`, mencakup koneksi perangkat otomatis tanpa PIN/login harian.
 
 - [x] Nama tampilan Bonkuin serta ikon struk sendiri pada Android, iOS, dan web, termasuk adaptive/themed icon Android.
-- [x] Panduan pertama satu layar dengan tiga tips, bisa dilewati dan tersimpan per akun/API agar tidak muncul setiap membuka PIN.
-- [x] Buat PIN enam angka, konfirmasi, dan buka kembali memakai PIN. Form email/password tidak digunakan pada alur produksi.
-- [x] Kode aktivasi/pemulihan untuk data lama, pergantian HP, atau PIN yang terlupa, dengan konfirmasi penyimpanan kode baru.
-- [x] Overlay kunci di atas seluruh route, kunci saat aplikasi ditinggalkan, dan tombol Kunci aplikasi di Beranda.
-- [x] Vault lokal terenkripsi, jeda PIN salah yang bertahan setelah restart, serta perlindungan sesi baru dari respons `401` lama.
+- [x] Panduan pertama satu layar dengan tiga tips, bisa dilewati dan tersimpan per akun/API.
+- [x] Hubungkan HP sekali dengan kode aktivasi/pemulihan; berikutnya langsung Beranda tanpa PIN atau request login harian.
+- [x] Kode pemulihan pengganti untuk menghubungkan ulang/ganti HP, dengan konfirmasi penyimpanan kode baru.
+- [x] Kembali dari latar belakang tetap terbuka; Beranda produksi tidak menampilkan tombol Kunci/Keluar.
+- [x] Koneksi lokal melalui FlutterSecureStorage, refresh sesi di latar belakang, serta perlindungan sesi baru dari respons `401` lama.
+- [x] Sambutan `Welcome!` dan pengingat mencatat pengeluaran langsung di Beranda.
 - [x] Beranda dengan navigasi bulan, transaksi per tanggal, dan laporan kategori bulanan.
 - [x] Tambah dan edit pengeluaran, kategori, catatan, dan pemilih tanggal.
 - [x] Konfirmasi sebelum geser hapus, berisi rincian transaksi. Setelah memilih `Hapus`, tersedia waktu `5` detik untuk `Urungkan`. Retry penghapusan juga memakai alur yang sama.
@@ -24,11 +25,11 @@ Status per `2026-12-25`, mencakup alur PIN pribadi.
 - [x] Salin dan bagikan ringkasan per orang melalui menu berbagi perangkat dengan `share_plus`.
 - [x] Konfigurasi signing rilis khusus, kunci lokal yang diabaikan Git, dan API HTTPS pada release.
 
-Backend terbaru dilaporkan sudah dideploy oleh pengguna. APK release universal `1.0.0+2` berhasil dibuat pada `2026-12-25`, memakai API produksi dan signing pribadi. Signature serta metadata terverifikasi; pemasangan dan runtime paket release belum dilakukan. Tes otomatis/analyze tidak dijalankan. Detail ada pada [catatan APK release](../docs/ANDROID_RELEASE_1.0.0.md).
+APK release universal `1.0.0+2` berhasil dibuat pada `2026-12-25`, memakai API produksi dan signing pribadi. Pengguna memasangnya di HP dan melaporkan masalah akses. Perubahan koneksi otomatis belum masuk artifact tersebut. Build baru dan deploy endpoint perangkat belum dijalankan. Tes otomatis/analyze tidak dijalankan. Detail ada pada [catatan APK release](../docs/ANDROID_RELEASE_1.0.0.md).
 
-Pengguna melaporkan backend PIN sudah dideploy pada `2026-12-25`; agent tidak memeriksa versi live ulang. Untuk lingkungan baru, migrasi `003_personal_access.sql` dan endpoint PIN tetap diperlukan. Perangkat yang masih mempunyai sesi lama dapat membuat PIN langsung; instalasi bersih perlu kode aktivasi sekali. Langkah lengkap ada dalam [panduan PIN](../docs/PIN_ACCESS.md).
+Deploy backend dengan `/api/access/device/setup` dan `/api/access/device/refresh` sebelum memakai APK baru. Skema tetap memakai tabel akses yang sudah ada, tanpa migrasi atau dependency tambahan. Perangkat dengan sesi login lama yang masih valid dapat terhubung otomatis; pembaruan dari versi PIN memerlukan kode terbaru sekali. Langkah lengkap ada dalam [panduan akses perangkat](../docs/DEVICE_ACCESS.md).
 
-Panduan awal muncul sekali setelah PIN/kode pemulihan selesai. Pilih `Buka Beranda` atau `Lewati panduan` untuk melanjutkan. Ikon dan nama launcher mengikuti paket aplikasi, sehingga perlu menghentikan run lama lalu menjalankan `flutter run` kembali. Sumber ikon dan cara ekspor ulang ada pada [panduan identitas aplikasi](../docs/BRANDING_AND_FIRST_USE.md). Ikon dan panduan sudah masuk APK release yang berhasil dibuild; pemasangan serta runtime panduan belum diperiksa oleh agent.
+Panduan awal muncul sekali setelah koneksi HP dan penyimpanan kode pemulihan selesai. Pilih `Buka Beranda` atau `Lewati panduan` untuk melanjutkan. Ikon dan nama launcher mengikuti paket aplikasi, sehingga perlu menghentikan run lama lalu menjalankan `flutter run` kembali. Sumber ikon dan cara ekspor ulang ada pada [panduan identitas aplikasi](../docs/BRANDING_AND_FIRST_USE.md). Ikon dan panduan sudah masuk APK release sebelumnya; pemasangan serta runtime panduan belum diperiksa oleh agent.
 
 ## Menjalankan Aplikasi
 
@@ -76,7 +77,7 @@ Alamat API bawaan adalah `https://bonkuin.vercel.app`, diatur oleh [ApiConfig](.
 flutter run --dart-define=BONKUIN_API_URL=https://alamat-api-tujuan
 ```
 
-Pastikan API tujuan memiliki skema dan endpoint yang sesuai. PIN dihubungkan ke akun server yang sudah ada melalui sesi lama atau kode aktivasi/pemulihan.
+Pastikan API tujuan memiliki skema dan endpoint perangkat yang sesuai. HP dihubungkan ke akun server yang sudah ada melalui sesi lama atau kode aktivasi/pemulihan sekali.
 
 ## Penyimpanan dan Batasan
 
@@ -86,7 +87,7 @@ Ekspor CSV menambah plugin native `file_picker`. Setelah memperbarui dependency,
 
 Backup data server dijalankan melalui CLI backend. Draft dan cache lokal perangkat tidak ikut dicadangkan. Simpan draft penting ke server sebelum berganti perangkat atau instalasi aplikasi.
 
-Vault PIN dan data lokal menggunakan `FlutterSecureStorage`; Bearer sesi produksi berada dalam memori saat aplikasi dipakai. Cache bulanan dan draft dipisahkan berdasarkan akun serta URL API. Cache mempertahankan data yang sudah dimuat saat koneksi gagal. Penyimpanan pengeluaran dan tagihan tetap membutuhkan respons server, dengan identitas retry untuk mencegah pencatatan ganda.
+Koneksi perangkat dan data lokal menggunakan `FlutterSecureStorage`; Bearer request produksi berada dalam memori saat aplikasi dipakai. Koneksi berlaku 365 hari dan diperpanjang di latar belakang saat memasuki 30 hari terakhir. Cache bulanan dan draft dipisahkan berdasarkan akun serta URL API. Cache mempertahankan data yang sudah dimuat saat koneksi gagal. Penyimpanan pengeluaran dan tagihan tetap membutuhkan respons server, dengan identitas retry untuk mencegah pencatatan ganda. Vault PIN versi lama dipertahankan tanpa dibuka atau dihapus otomatis.
 
 Riwayat mengambil tagihan dari server dan belum menyimpan relasi ke pengeluaran atau penanda porsi pribadi. Ringkasan tagihan lama menampilkan semua peserta tanpa label `Porsiku`.
 
@@ -96,4 +97,4 @@ Riwayat mengambil tagihan dari server dan belum menyimpan relasi ke pengeluaran 
 - [ ] Peninjauan transisi angka total saat header dipasang ulang atau berpindah bulan.
 - [ ] Build baru dan konfirmasi penerapan fitur terbaru. Verifikasi yang tertunda menunggu arahan pengguna.
 
-Backend sudah mengimplementasikan revokasi token, masa berlaku, dan pembatas login. Pengguna melaporkan migrasi dan pergantian password selesai, sedangkan deploy backend belum dikonfirmasi. Backup kunci lokal serta prosedur rotasi password berikutnya dijelaskan dalam [panduan rilis pribadi](../docs/PERSONAL_RELEASE.md).
+Backend mengimplementasikan revokasi token, masa berlaku, serta pembatas akses. Pengguna melaporkan migrasi, pergantian password, dan deploy versi PIN selesai. Endpoint koneksi perangkat belum dideploy. Backup kunci lokal serta langkah penerapan dijelaskan dalam [panduan rilis pribadi](../docs/PERSONAL_RELEASE.md).

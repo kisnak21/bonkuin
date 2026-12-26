@@ -48,7 +48,7 @@ Salinan bernama memiliki checksum yang sama dengan output Flutter.
 
 ## Batas pemeriksaan dan pemasangan
 
-Pada `2026-12-26`, pengguna melaporkan APK sudah dipasang di HP, tetapi akses PIN gagal dan percobaan pemulihan memakai file aktivasi lama ditolak. Keberhasilan build dan signature tidak menyatakan seluruh alur aplikasi sudah diperiksa. Perbaikan penanganan aktivasi sudah ditulis di sumber setelah build ini; artifact `1.0.0+2` di atas belum memuatnya. Pemulihan akses HP dan pemeriksaan runtime panduan masih belum selesai. Temuan serta langkah pemulihan dicatat dalam [panduan PIN](./PIN_ACCESS.md).
+Pada `2026-12-26`, pengguna melaporkan APK sudah dipasang di HP, tetapi akses PIN gagal dan percobaan pemulihan memakai file aktivasi lama ditolak. Reset akses kemudian diizinkan dan kode baru diterbitkan setelah backup; data akun/transaksi tetap sama. Sumber selanjutnya beralih ke [koneksi perangkat otomatis](./DEVICE_ACCESS.md) sesuai pilihan pengguna. Artifact `1.0.0+2` di atas tetap memakai PIN dan belum memuat perbaikan aktivasi atau alur tanpa login harian. Deploy backend perangkat, build APK pengganti, dan runtime HP belum dilakukan.
 
 APK release memakai signing key pribadi. Jika perangkat sebelumnya berisi APK debug dengan package ID yang sama, Android tidak dapat memperbaruinya memakai sertifikat release yang berbeda. Sebelum migrasi instalasi, simpan draft penting ke server dan simpan **kode pemulihan terbaru dari aplikasi**. Kode aktivasi awal yang sudah dipakai telah digantikan oleh kode pemulihan tersebut. Penghapusan aplikasi lama tidak dilakukan dalam pekerjaan build ini.
 

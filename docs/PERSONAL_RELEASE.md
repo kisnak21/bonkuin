@@ -1,8 +1,8 @@
 # Persiapan Rilis Pribadi Bonkuin
 
-Diperbarui pada `2026-12-25`. Target saat ini adalah APK untuk penggunaan pribadi. APK release `1.0.0+2` berhasil dibuat atas arahan pengguna, dengan API produksi dan signing key pribadi. Signature serta metadata paket sudah diperiksa; pemasangan/runtime belum dilakukan. Tes otomatis dan analyze tidak dijalankan. Detail artifact ada pada [catatan APK 1.0.0](./ANDROID_RELEASE_1.0.0.md).
+Diperbarui pada `2026-12-26`. Target saat ini adalah APK untuk penggunaan pribadi. APK release `1.0.0+2` sudah dibuat, dipasang di HP menurut pengguna, dan mengalami masalah akses. Sumber kini memakai koneksi perangkat otomatis; deploy serta build APK pengganti belum dijalankan. Tes otomatis dan analyze tidak dijalankan. Detail artifact lama ada pada [catatan APK 1.0.0](./ANDROID_RELEASE_1.0.0.md).
 
-Pembaruan `2026-12-25`: alur produksi beralih ke PIN dan kode pemulihan. Terapkan [003_personal_access.sql](../backend/sql/003_personal_access.sql), deploy backend PIN, lalu gunakan mobile baru. Ikuti [panduan PIN](./PIN_ACCESS.md) untuk aktivasi melalui sesi lama atau kode dan pemulihan perangkat. Bagian login/password di bawah mencatat alur lama serta bootstrap operasional.
+Pembaruan `2026-12-26`: hubungkan HP sekali, lalu langsung masuk tanpa PIN/login harian. Deploy endpoint `/api/access/device/setup` dan `/api/access/device/refresh`, lalu build APK baru dengan signing yang sama. Tidak ada migrasi tambahan setelah skema akses pribadi tersedia. Ikuti [panduan koneksi perangkat](./DEVICE_ACCESS.md). Bagian login/password dan sesi 30 hari di bawah mencatat alur lama serta bootstrap operasional; sesi perangkat baru berlaku 365 hari dan diperpanjang otomatis ketika dipakai dalam 30 hari terakhir.
 
 Commit terkait adalah `51d44f5` untuk sesi dan pembatas login, `8accd7a` untuk pemulihan pengeluaran manual, serta `28f6230` untuk konfigurasi signing.
 

@@ -13,9 +13,8 @@ import 'package:bonkuin/data/repositories/remote/remote_split_bill_repository.da
 import 'package:bonkuin/data/repositories/split_bill_repository.dart';
 import 'package:bonkuin/data/storage/session_storage.dart';
 import 'package:bonkuin/data/storage/user_data_storage.dart';
-import 'package:bonkuin/features/access/access_controller.dart';
-import 'package:bonkuin/features/access/access_gate.dart';
-import 'package:bonkuin/features/access/access_state.dart';
+import 'package:bonkuin/features/device_access/device_access_controller.dart';
+import 'package:bonkuin/features/device_access/device_access_gate.dart';
 import 'package:bonkuin/features/auth/bloc/auth_bloc.dart';
 import 'package:bonkuin/features/auth/bloc/auth_event.dart';
 import 'package:bonkuin/features/auth/bloc/auth_state.dart';
@@ -63,12 +62,12 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
   late final ExpenseRepository _expenseRepo;
   late final SplitBillRepository _splitRepo;
   late final AuthBloc _authBloc;
-  AccessController? _access;
+  DeviceAccessController? _access;
 
   @override
   void initState() {
     super.initState();
-    // Register before WidgetsApp so locked system-back never pops private routes.
+    // Keep system-back inside connection setup until a device is connected.
     WidgetsBinding.instance.addObserver(this);
     final needsRemoteSplit =
         widget.splitBillRepository == null &&
@@ -78,8 +77,9 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
         widget.expenseRepository == null ||
         needsRemoteSplit;
 
-    final usePinAccess = widget.authRepository == null && widget.home == null;
-    final SessionStorage storage = usePinAccess
+    final useDeviceAccess =
+        widget.authRepository == null && widget.home == null;
+    final SessionStorage storage = useDeviceAccess
         ? MemorySessionStorage()
         : widget.sessionStorage ?? const SecureSessionStorage();
     BonkuinApiClient? client;
@@ -89,6 +89,7 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
         sessionStorage: storage,
         httpClient: widget.httpClient,
         onUnauthorized: _handleUnauthorized,
+        onAuthenticatedSuccess: _handleAuthenticatedSuccess,
       );
       _apiClient = client;
     }
@@ -104,15 +105,17 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
             ? FakeSplitBillRepository(expenseRepository: _expenseRepo)
             : RemoteSplitBillRepository(apiClient: client!));
 
-    _authBloc = AuthBloc(authRepository: _authRepo)..add(const AuthStarted());
-    if (usePinAccess) {
-      _access = AccessController(
+    _authBloc = AuthBloc(authRepository: _authRepo);
+    if (useDeviceAccess) {
+      _access = DeviceAccessController(
         apiBaseUrl: widget.apiBaseUrl,
         session: storage as MemorySessionStorage,
         legacyStorage: widget.sessionStorage,
         httpClient: widget.httpClient,
       );
       unawaited(_access!.initialize());
+    } else {
+      _authBloc.add(const AuthStarted());
     }
     if (client != null) {
       unawaited(client.warmUpHealth());
@@ -121,7 +124,7 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
 
   void _handleUnauthorized() {
     if (_access != null) {
-      _access!.sessionExpired();
+      _access!.sessionUnavailable();
       return;
     }
     if (!_authBloc.isClosed) {
@@ -129,24 +132,20 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
     }
   }
 
+  void _handleAuthenticatedSuccess() => _access?.refreshInBackground();
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
-      FocusManager.instance.primaryFocus?.unfocus();
-      _access?.lock();
-    }
+    if (state == AppLifecycleState.resumed) _access?.refreshInBackground();
   }
 
   @override
   Future<bool> didPopRoute() async =>
-      _access != null && _access!.mode != AccessMode.unlocked;
+      _access != null && _access!.mode != DeviceAccessMode.ready;
 
   @override
   bool handleStartBackGesture(PredictiveBackEvent backEvent) =>
-      _access != null && _access!.mode != AccessMode.unlocked;
+      _access != null && _access!.mode != DeviceAccessMode.ready;
 
   @override
   void dispose() {
@@ -189,7 +188,7 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
     theme: AppTheme.light(),
     builder: _access == null
         ? null
-        : (context, child) => AccessGate(
+        : (context, child) => DeviceAccessGate(
             controller: _access!,
             child: FirstUseGate(
               userId: _access!.user?.id,
@@ -203,7 +202,6 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
         (_access != null
             ? _PersonalHome(
                 user: _access!.user,
-                onLock: _access!.lock,
                 apiBaseUrl: widget.apiBaseUrl,
                 userDataStorageFactory: widget.userDataStorageFactory,
               )
@@ -217,12 +215,10 @@ class _BonkuinAppState extends State<BonkuinApp> with WidgetsBindingObserver {
 class _PersonalHome extends StatelessWidget {
   const _PersonalHome({
     required this.user,
-    required this.onLock,
     required this.apiBaseUrl,
     this.userDataStorageFactory,
   });
   final UserModel? user;
-  final VoidCallback onLock;
   final String apiBaseUrl;
   final UserDataStorage Function(int userId)? userDataStorageFactory;
 
@@ -239,7 +235,7 @@ class _PersonalHome extends StatelessWidget {
             userDataStorageFactory?.call(account.id) ??
             UserDataStorage(userId: account.id, apiBaseUrl: apiBaseUrl),
       )..add(const HomeStarted()),
-      child: HomeScreen(expenseRepository: repository, onLock: onLock),
+      child: HomeScreen(expenseRepository: repository, showLogoutAction: false),
     );
   }
 }

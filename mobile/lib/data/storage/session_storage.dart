@@ -12,7 +12,7 @@ abstract interface class SessionStorage {
   Future<void> clear();
 }
 
-/// Production PIN sessions stay in memory; the vault owns durable credentials.
+/// Request sessions stay in memory; device storage owns durable credentials.
 class MemorySessionStorage implements SessionStorage {
   String? _token;
   UserModel? _user;

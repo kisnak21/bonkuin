@@ -20,7 +20,7 @@ Implementasi CSV ditinjau melalui kode dan diff, tanpa tes, analyze, atau build 
 
 Backup dijalankan melalui CLI backend oleh pemilik database. Koneksi PostgreSQL dan kunci enkripsi tetap berada di lingkungan backend, tanpa menambah akses seluruh database pada aplikasi mobile.
 
-Format data `1` mencakup seluruh baris aplikasi pada tabel `users`, `expenses`, `split_bills`, `split_bill_items`, dan `idempotency_requests`. Format data `2` menambah `personal_access`, termasuk identitas akses, hash PIN, serta hash kode pemulihan. Akun juga mencakup hash password lama. Pembaca menerima kedua format; writer memakai format 1 bila tabel PIN belum ada, sehingga backup sebelum migrasi tetap tersedia. Token sesi dan counter login tidak dicadangkan. Draft dan vault PIN perangkat tetap berada pada perangkat.
+Format data `1` mencakup seluruh baris aplikasi pada tabel `users`, `expenses`, `split_bills`, `split_bill_items`, dan `idempotency_requests`. Format data `2` menambah `personal_access`, termasuk identitas akses, hash PIN bila masih memakai alur lama, serta hash kode pemulihan. Akun juga mencakup hash password lama. Pembaca menerima kedua format; writer memakai format 1 bila tabel akses belum ada. Koneksi perangkat otomatis tetap memakai format yang sama. Token sesi/perangkat dan counter login tidak dicadangkan. Draft, koneksi lokal, dan vault PIN lama tetap berada pada perangkat.
 
 Semua tabel dibaca dalam satu transaksi `REPEATABLE READ READ ONLY` agar salinan konsisten saat aplikasi sedang dipakai. Batasnya `100.000` baris per tabel dan `64 MiB` JSON sebelum kompresi. Pelampauan batas menghentikan pembuatan arsip; data tidak dipotong diam-diam.
 
@@ -65,7 +65,7 @@ bun --env-file=.env.local run db:restore-backup --file ../.backups/NAMA-ARSIP.bo
 
 Pemulihan memvalidasi enkripsi, versi, dan tipe data sebelum menghubungi target. Tabel target dikunci dan seluruh delapan tabel aplikasi harus kosong. Data dimasukkan berurutan dalam satu transaksi, mempertahankan ID serta riwayat idempotensi. Posisi sequence asli ikut dicadangkan agar transaksi berikutnya tidak memakai ID yang pernah digunakan lalu dihapus. Tidak tersedia opsi menimpa atau menghapus data target.
 
-Sesudah pemulihan, arahkan backend ke database yang dipulihkan dan hubungkan aplikasi kembali. Format 2 memulihkan konfigurasi PIN/kode sesuai snapshot. Format 1 tidak mempunyai metadata PIN; siapkan aktivasi lewat `db:prepare-pin`. Jika kode snapshot tidak dimiliki, reset operasional PIN dapat dilakukan secara sengaja pada target melalui panduan [PIN dan pemulihan](./PIN_ACCESS.md). Rotasi password lama tidak mereset PIN. Token sesi lama tidak dipulihkan. Gunakan URL API pemulihan terpisah agar cache/draft perangkat produksi tetap terpisah.
+Sesudah pemulihan, arahkan backend ke database yang dipulihkan dan hubungkan aplikasi kembali melalui [alur perangkat](./DEVICE_ACCESS.md). Format 2 memulihkan konfigurasi akses/kode sesuai snapshot. Format 1 tidak mempunyai metadata akses; siapkan aktivasi lewat `db:prepare-pin`. Jika kode snapshot tidak dimiliki, reset operasional dapat dilakukan secara sengaja pada target melalui panduan [reset akses](./PIN_ACCESS.md#bila-pin-dan-kode-sama-sama-hilang). Token sesi/perangkat lama tidak dipulihkan. Gunakan URL API pemulihan terpisah agar cache/draft perangkat produksi tetap terpisah.
 
 ### Pemakaian dan Status Verifikasi
 

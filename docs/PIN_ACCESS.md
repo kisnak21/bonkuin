@@ -1,5 +1,7 @@
 # PIN dan pemulihan akses Bonkuin
 
+Arsip alur PIN untuk APK `1.0.0+2`. Sumber produksi beralih ke [koneksi perangkat otomatis](./DEVICE_ACCESS.md) pada `2026-12-26` sesuai pilihan pengguna. CLI reset operasional di bawah tetap berlaku untuk kode aktivasi/pemulihan pada kedua alur; APK koneksi otomatis belum dibuild dan backend barunya belum dideploy.
+
 Status per `2026-12-26`. Alur produksi mobile memakai PIN enam angka buatan pengguna. APK release `1.0.0+2` sudah berhasil dibuild dan signature/metadata diperiksa atas arahan pengguna. Pengguna kemudian melaporkan kegagalan akses pada APK yang dipasang di HP; perbaikan penanganan aktivasi tersedia di kode sumber, belum dibuild ke APK baru atau diperiksa runtime. Tes otomatis dan analyze tidak dijalankan. Detail artifact ada pada [catatan APK release](./ANDROID_RELEASE_1.0.0.md).
 
 ## Temuan akses di HP, 26 Desember 2026
